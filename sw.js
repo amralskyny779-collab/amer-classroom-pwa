@@ -1,17 +1,25 @@
-const CACHE_NAME = 'amer-classroom-pwa-v3';
+const CACHE_NAME = 'amer-classroom-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './ocr-import.js?v=3',
-  './app.js?v=3',
+  './styles.css?v=4',
+  './ocr-import.js?v=4',
+  './app.js?v=4',
   './manifest.json',
   './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS.map((url) =>
+          fetch(url, { cache: 'no-cache' })
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -31,7 +39,7 @@ self.addEventListener('fetch', (event) => {
   // Never intercept external OCR model / API requests in SW cache
   if (!url.startsWith(self.location.origin)) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();

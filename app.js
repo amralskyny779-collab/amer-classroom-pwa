@@ -3819,8 +3819,8 @@ function openSettingsModal() {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">مفتاح Gemini AI لقراءة خط اليد من الصور (اختياري)</label>
-        <input type="password" name="geminiApiKey" class="input" style="direction:ltr;" placeholder="AIza... (اختياري — القراءة المجانية تعمل بدونه)" value="${escapeHTML(s.geminiApiKey || '')}" />
+        <label class="form-label">مفتاح Gemini AI لقراءة السجلات وخط اليد بدقة 99% (اختياري ومجاني من Google AI Studio)</label>
+        <input type="password" name="geminiApiKey" class="input" style="direction:ltr;" placeholder="AIza... (اختياري — القراءة المجانية ولصق عدسة Google يعملان بدونه)" value="${escapeHTML(s.geminiApiKey || '')}" />
       </div>
       <button type="submit" class="btn btn-primary btn-block">حفظ الإعدادات</button>
     </form>
@@ -3832,8 +3832,11 @@ function openSettingsModal() {
         استيراد نسخة احتياطية
         <input type="file" accept=".json" hidden onchange="importBackupJson(event)" />
       </label>
-      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">تحديث التطبيق (جلب آخر نسخة)</button>
+      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v4)</button>
       <button type="button" class="btn btn-danger btn-block" onclick="clearAllClassroomData()">تصفير جميع البيانات (البدء من الصفر)</button>
+    </div>
+    <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); margin-top:10px; font-weight:700;">
+      النسخة الحالية: <strong>v4</strong> • محرك قراءة السجلات العراقية المحسّن
     </div>
   `
   );
@@ -3909,11 +3912,22 @@ function clearAllClassroomData() {
 }
 
 function forceRefreshApp() {
-  if ('caches' in window) {
-    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(() => window.location.reload());
-  } else {
-    window.location.reload();
-  }
+  const clearCaches =
+    'caches' in window
+      ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {})
+      : Promise.resolve();
+  const clearSw =
+    'serviceWorker' in navigator
+      ? navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {})
+      : Promise.resolve();
+
+  Promise.all([clearCaches, clearSw]).finally(() => {
+    const base = window.location.origin + window.location.pathname;
+    window.location.replace(`${base}?refresh=${Date.now()}`);
+  });
 }
 
 /* ==========================================================================
@@ -3946,7 +3960,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then((reg) => reg.update().catch(() => {})).catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloaded) {
+        swReloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   }
 
   ensureValidSelection();

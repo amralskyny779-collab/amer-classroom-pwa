@@ -1131,6 +1131,18 @@ html, body {
   background: #f1f5f9;
 }
 
+.ocr-thumb-hint {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  padding: 2px 5px;
+  text-align: center;
+  line-height: 1.3;
+}
+
 .ocr-thumb-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1170,6 +1182,12 @@ html, body {
   margin-bottom: 8px;
 }
 
+.col-preset-chip.active-chip {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
 .ocr-crop-stage-wrap {
   background: #0f172a;
   border-radius: 12px;
@@ -1188,6 +1206,8 @@ html, body {
   direction: ltr;
   line-height: 0;
   user-select: none;
+  touch-action: none;
+  cursor: crosshair;
 }
 
 .ocr-crop-img {
