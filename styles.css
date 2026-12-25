@@ -1257,6 +1257,100 @@ html, body {
   cursor: pointer;
 }
 
+/* Manual Students & Grades Entry UI */
+.manual-scores-box {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.manual-scores-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.manual-score-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.manual-score-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.25;
+}
+
+.manual-score-lbl small {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.manual-score-inp {
+  height: 36px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+  direction: ltr;
+  padding: 4px 8px;
+}
+
+.manual-score-inp.over-max {
+  border-color: var(--danger);
+  background: #fef2f2;
+  color: var(--danger);
+}
+
+.manual-live-preview {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+}
+
+.manual-bulk-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.manual-bulk-preview-row {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.gb-quick-add-card {
+  margin-top: 12px;
+  background: #ffffff;
+  border: 1.5px solid #c5d6ea;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--shadow-xs);
+}
+
+.gb-quick-add-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+}
+
 /* Inline Quick-Add Column Box & Grade Column Presets */
 .ocr-quick-col-box {
   background: #f8fafd;

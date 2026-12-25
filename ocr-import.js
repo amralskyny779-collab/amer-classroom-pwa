@@ -36,8 +36,8 @@ let ocrModalState = {
 };
 
 const OCR_FALLBACK_COL_PRESETS = [
-  { name: 'الشهر الأول', max: 30 },
-  { name: 'الشهر الثاني', max: 30 },
+  { name: 'الشهر الأول', max: 60 },
+  { name: 'الشهر الثاني', max: 60 },
   { name: 'امتحان يومي', max: 10 },
   { name: 'الشفهي', max: 10 },
   { name: 'التحضير اليومي', max: 20 },
@@ -158,7 +158,9 @@ const OCR_HEADER_STOPWORDS = new Set(
     'اليومي', 'التحضير', 'التحضير اليومي', 'الشفهي', 'الغياب', 'الحضور',
     'المدرسه', 'المدرسة', 'الماده', 'المادة', 'السنه الدراسيه', 'العام الدراسي',
     'التوقيع', 'توقيع', 'الختم', 'الاداره', 'اداره المدرسه', 'مدير المدرسه', 'مدرس الماده',
-    'الاستاذ', 'ناجح', 'راسب', 'اعفاء', 'معفي', 'اليه', 'الله', 'تاريخ', 'التاريخ'
+    'الاستاذ', 'ناجح', 'راسب', 'اعفاء', 'معفي', 'اليه', 'الله', 'تاريخ', 'التاريخ',
+    'الشهر', 'شهر', 'الفصل', 'فصل', 'الاول', 'الثاني', 'الثالث', 'الثلاثي', 'الرباعي',
+    'العلمي', 'الادبي', 'الرابع', 'الخامس', 'السادس', 'السنوي', 'الالتزام', 'الطالب', 'الطالبه'
   ].map((x) => normalizeArabicName(x))
 );
 
@@ -246,9 +248,12 @@ function cleanExtractedStudentName(line) {
     tokens = tokens.filter((t) => t.length >= 2);
   }
 
-  // Reject lines containing only tiny 2-letter fragments or Arabic particles (e.g. "اي اذ انا", "في من")
+  // Reject lines containing only tiny 2-letter fragments, unknown short tokens, or Arabic particles (e.g. "اي اذ انا", "ب رن")
   const maxTokenLen = Math.max(...tokens.map((t) => t.length));
   if (maxTokenLen < 3) return '';
+  const validTwoLetterParts = new Set(['بن', 'ام', 'أم', 'اب', 'أب', 'بو', 'طه', 'مي', 'ال']);
+  const tinyNoiseTokens = tokens.filter((t) => t.length <= 2 && !validTwoLetterParts.has(t)).length;
+  if (tinyNoiseTokens >= 2 && tinyNoiseTokens >= tokens.length / 2) return '';
   const ocrNoiseParticles = new Set(['اي', 'اذ', 'انا', 'الي', 'الى', 'من', 'في', 'عن', 'هو', 'هي', 'لا', 'ما', 'ان', 'او', 'قد', 'لم', 'لن', 'كل', 'هذا', 'هذه', 'التي', 'الذي', 'رن']);
   if (tokens.every((t) => ocrNoiseParticles.has(normalizeArabicName(t)))) return '';
 
@@ -604,7 +609,7 @@ function processOcrImageCanvas(origDataUrl, rotateDeg = 0, crop = null) {
         const aspect = sh / Math.max(1, sw);
         let scale = 1;
         if (isCropped || aspect >= 1.55) {
-          if (sw < 1150) scale = Math.min(3.2, 1150 / Math.max(1, sw));
+          if (sw < 1150) scale = Math.min(3.5, 1150 / Math.max(1, sw));
           else if (sw > 1800) scale = 1800 / sw;
           if (sh * scale > 4800) scale = 4800 / sh;
         } else {
@@ -1103,7 +1108,7 @@ function renderOcrCropEditorHtml() {
       </div>
 
       <div class="col-preset-chips" style="margin-bottom:8px;">
-        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.08, 0.02, 0.04, 0.70)">📋 سجل عراقي (عمود الأسماء يمين)</button>
+        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.08, 0.03, 0.04, 0.68)">📒 أسماء سجل المدرس (أقصى اليمين)</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.10, 0.02, 0.04, 0.50)">📝 النصف الأيمن</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.10, 0.02, 0.04, 0.04)">📊 الأسماء + الدرجات</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0, 0, 0, 0)">📄 الكل</button>
@@ -1398,7 +1403,7 @@ function renderPhotoImportModal() {
     `;
 
   openModal(
-    '📷 الاستيراد الذكي من صور / نص (v4)',
+    '📷 الاستيراد الذكي من صور / نص (v5)',
     `
     <div class="segmented" style="margin-bottom:10px;">
       <button type="button" class="seg-btn ${s.tab === 'names' ? 'active' : ''}" onclick="ocrModalState.tab='names'; ocrModalState.showQuickAddCol=false; ocrReParseCurrentText()">1. استيراد أسماء الطلاب</button>

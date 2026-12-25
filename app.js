@@ -71,46 +71,65 @@ function getColumnStage(col) {
   return 'term1';
 }
 
+function isMonthlyExamColumn(col) {
+  if (!col) return false;
+  if (col.isMonthlyExam === true) return true;
+  if (col.isMonthlyExam === false) return false;
+  const n = String(col.name || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /الشهر\s*(الاول|الثاني|1|2)|شهر\s*(اول|ثاني|1|2)/.test(n);
+}
+
+function getCalcModeLabel(mode) {
+  if (mode === 'average') return 'نظام المعدل';
+  if (mode === 'sum') return 'نظام المجموع المباشر';
+  return 'معدل الشهرين (÷2) + اليومي والسلوك';
+}
+
 function getDefaultColumns() {
   return [
-    // الفصل الأول
-    { id: uid('col'), name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    // الفصل الأول: (الشهر الأول 60 + الشهر الثاني 60) ÷ 2 = 60 + اليومي 20 + السلوك 20 = 100
+    { id: uid('col'), name: 'الشهر الأول (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: uid('col'), name: 'الشهر الثاني (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: uid('col'), name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: uid('col'), name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
     // نصف السنة
-    { id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
+    { id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
     // الفصل الثاني (نفس تفاصيل الفصل الأول)
-    { id: uid('col'), name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    { id: uid('col'), name: 'الشهر الأول (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: uid('col'), name: 'الشهر الثاني (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: uid('col'), name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: uid('col'), name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
     // درجة آخر السنة
-    { id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
 }
 
 function getDefaultState() {
   const today = todayISO();
   const c1Cols = [
-    { id: 'c1_m1', name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_m2', name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_daily', name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_beh', name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
-    { id: 'c1_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_daily', name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_beh', name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: 'c1_m1', name: 'الشهر الأول (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c1_m2', name: 'الشهر الثاني (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c1_daily', name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: 'c1_beh', name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: 'c1_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
+    { id: 'c1_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c1_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c1_t2_daily', name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: 'c1_t2_beh', name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: 'c1_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
   const c2Cols = [
-    { id: 'c2_m1', name: 'الشهر الأول (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
-    { id: 'c2_m2', name: 'الشهر الثاني (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
-    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
-    { id: 'c2_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
-    { id: 'c2_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
-    { id: 'c2_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: 'c2_m1', name: 'الشهر الأول (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c2_m2', name: 'الشهر الثاني (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
+    { id: 'c2_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c2_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c2_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
 
   return {
@@ -129,7 +148,8 @@ function getDefaultState() {
         id: 'cls_4sci',
         name: 'الرابع العلمي',
         subject: 'اللغة العربية',
-        calcMode: 'sum', // 'sum' | 'average'
+        calcMode: 'months_avg', // 'months_avg' | 'sum' | 'average'
+        _v4MonthlyMigrated: true,
         passPercent: 50,
         exemptionPercent: 90,
         sections: [
@@ -142,7 +162,8 @@ function getDefaultState() {
         id: 'cls_5sci',
         name: 'الخامس العلمي',
         subject: 'اللغة العربية',
-        calcMode: 'average',
+        calcMode: 'months_avg',
+        _v4MonthlyMigrated: true,
         passPercent: 50,
         exemptionPercent: 90,
         sections: [
@@ -162,7 +183,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 3,
         behaviorLogs: [{ id: 'bl1', date: today, type: 'positive', points: 2, note: 'مشاركة متميزة وإعراب صحيح' }],
-        scores: { c1_m1: 27, c1_m2: 29, c1_daily: 19, c1_beh: 20, c1_mid: 94, c1_t2_m1: 28, c1_t2_m2: 29, c1_t2_daily: 19, c1_t2_beh: 20 },
+        scores: { c1_m1: 54, c1_m2: 58, c1_daily: 19, c1_beh: 20, c1_mid: 94, c1_t2_m1: 56, c1_t2_m2: 58, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -174,7 +195,7 @@ function getDefaultState() {
         behaviorRating: 'جيد',
         behaviorPoints: 1,
         behaviorLogs: [],
-        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 16, c1_beh: 17, c1_mid: 78, c1_t2_m1: 23, c1_t2_m2: 24, c1_t2_daily: 17, c1_t2_beh: 18, c1_final: 82 },
+        scores: { c1_m1: 44, c1_m2: 48, c1_daily: 16, c1_beh: 17, c1_mid: 78, c1_t2_m1: 46, c1_t2_m2: 48, c1_t2_daily: 17, c1_t2_beh: 18, c1_final: 82 },
         notes: ''
       },
       {
@@ -186,7 +207,7 @@ function getDefaultState() {
         behaviorRating: 'مقبول',
         behaviorPoints: -1,
         behaviorLogs: [{ id: 'bl2', date: today, type: 'negative', points: -1, note: 'عدم إحضار دفتر القواعد' }],
-        scores: { c1_m1: 11, c1_m2: 12, c1_daily: 10, c1_beh: 12, c1_mid: 42, c1_t2_m1: 12, c1_t2_m2: 13, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 44 },
+        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 10, c1_beh: 12, c1_mid: 42, c1_t2_m1: 24, c1_t2_m2: 26, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 44 },
         notes: 'يحتاج متابعة في القواعد'
       },
       {
@@ -198,7 +219,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 25, c1_m2: 26, c1_daily: 18, c1_beh: 19, c1_mid: 86, c1_t2_m1: 26, c1_t2_m2: 27, c1_t2_daily: 18, c1_t2_beh: 19, c1_final: 88 },
+        scores: { c1_m1: 50, c1_m2: 52, c1_daily: 18, c1_beh: 19, c1_mid: 86, c1_t2_m1: 52, c1_t2_m2: 54, c1_t2_daily: 18, c1_t2_beh: 19, c1_final: 88 },
         notes: ''
       },
       {
@@ -210,7 +231,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 28, c1_m2: 27, c1_daily: 19, c1_beh: 20, c1_mid: 92, c1_t2_m1: 28, c1_t2_m2: 28, c1_t2_daily: 19, c1_t2_beh: 20 },
+        scores: { c1_m1: 56, c1_m2: 54, c1_daily: 19, c1_beh: 20, c1_mid: 92, c1_t2_m1: 56, c1_t2_m2: 56, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -222,7 +243,7 @@ function getDefaultState() {
         behaviorRating: 'يحتاج متابعة',
         behaviorPoints: -2,
         behaviorLogs: [],
-        scores: { c1_m1: 10, c1_m2: 14, c1_daily: 9, c1_beh: 11, c1_mid: 45, c1_t2_m1: 11, c1_t2_m2: 12, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 46 },
+        scores: { c1_m1: 20, c1_m2: 28, c1_daily: 9, c1_beh: 11, c1_mid: 45, c1_t2_m1: 22, c1_t2_m2: 24, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 46 },
         notes: ''
       },
       {
@@ -268,6 +289,10 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const def = getDefaultState();
     const classes = Array.isArray(parsed.classes) ? parsed.classes : def.classes;
+    const students = Array.isArray(parsed.students) ? parsed.students : def.students;
+    const seedStuIds = new Set(['s1', 's2', 's3', 's4', 's5', 's6']);
+    const seedMonthlyColIds = new Set(['c1_m1', 'c1_m2', 'c1_t2_m1', 'c1_t2_m2']);
+
     classes.forEach((cls) => {
       if (cls.exemptionPercent === undefined || cls.exemptionPercent === null) cls.exemptionPercent = 90;
       if (Array.isArray(cls.columns)) {
@@ -275,13 +300,34 @@ function loadState() {
           if (!col.stage) col.stage = getColumnStage(col);
         });
       }
+      // One-time v4 migration: adopt (Month 1 + Month 2) ÷ 2 + Daily (20) + Behavior (20) = 100
+      if (!cls._v4MonthlyMigrated) {
+        cls._v4MonthlyMigrated = true;
+        const monthlyCols = (cls.columns || []).filter((c) => isMonthlyExamColumn(c));
+        if ((cls.calcMode === 'sum' || !cls.calcMode) && monthlyCols.length >= 2) {
+          cls.calcMode = 'months_avg';
+          monthlyCols.forEach((col) => {
+            col.isMonthlyExam = true;
+            if (Number(col.maxScore) === 30) {
+              col.maxScore = 60;
+              if (seedMonthlyColIds.has(col.id)) {
+                students.forEach((st) => {
+                  if (seedStuIds.has(st.id) && st.scores && typeof st.scores[col.id] === 'number' && st.scores[col.id] <= 30) {
+                    st.scores[col.id] = st.scores[col.id] * 2;
+                  }
+                });
+              }
+            }
+          });
+        }
+      }
     });
     return {
       ...def,
       ...parsed,
       settings: { ...def.settings, ...(parsed.settings || {}) },
       classes,
-      students: Array.isArray(parsed.students) ? parsed.students : def.students,
+      students,
       dailyRecords: parsed.dailyRecords && typeof parsed.dailyRecords === 'object' ? parsed.dailyRecords : {}
     };
   } catch {
@@ -786,9 +832,80 @@ function classHasMultiTerms(cls) {
   });
 }
 
-function calcColsGroupScore(student, cols, mode = 'sum') {
+function getStageMonthlyAvgMeta(cls, stage) {
+  if (!cls || (cls.calcMode || 'months_avg') !== 'months_avg') {
+    return { active: false, monthsMax: 0, count: 0 };
+  }
+  if (stage !== 'term1' && stage !== 'term2') {
+    return { active: false, monthsMax: 0, count: 0 };
+  }
+  const cols = getColsForStage(cls, stage).filter((c) => c.includeInTotal !== false);
+  const monthlyCols = cols.filter((c) => isMonthlyExamColumn(c));
+  if (monthlyCols.length < 2) return { active: false, monthsMax: 0, count: monthlyCols.length };
+  const monthsMax = +(monthlyCols.reduce((a, c) => a + Math.max(1, Number(c.maxScore) || 60), 0) / monthlyCols.length).toFixed(1);
+  return { active: true, monthsMax, count: monthlyCols.length };
+}
+
+function calcColsGroupScore(student, cols, mode = 'months_avg') {
   const includedCols = (cols || []).filter((c) => c.includeInTotal !== false);
   const activeCols = includedCols.length ? includedCols : (cols || []);
+
+  if (mode === 'months_avg') {
+    const monthlyCols = activeCols.filter((c) => isMonthlyExamColumn(c));
+    if (monthlyCols.length >= 2) {
+      const otherCols = activeCols.filter((c) => !isMonthlyExamColumn(c));
+      const monthsMax = monthlyCols.reduce((a, c) => a + Math.max(1, Number(c.maxScore) || 60), 0) / monthlyCols.length;
+
+      let enteredCount = 0;
+      let monthlySum = 0;
+      let monthlyEntered = 0;
+      monthlyCols.forEach((col) => {
+        const raw = student?.scores?.[col.id];
+        if (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(Number(raw))) {
+          monthlySum += Number(raw);
+          monthlyEntered++;
+          enteredCount++;
+        }
+      });
+
+      let otherMax = 0;
+      let otherSum = 0;
+      otherCols.forEach((col) => {
+        otherMax += Math.max(1, Number(col.maxScore) || 100);
+        const raw = student?.scores?.[col.id];
+        if (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(Number(raw))) {
+          otherSum += Number(raw);
+          enteredCount++;
+        }
+      });
+
+      const totalMax = +(monthsMax + otherMax).toFixed(1);
+      const monthsAvg = monthlyEntered > 0 ? +(monthlySum / monthlyEntered).toFixed(1) : null;
+      if (enteredCount === 0) {
+        return {
+          enteredCount: 0,
+          score: null,
+          max: totalMax,
+          percent: null,
+          monthsAvg: null,
+          monthsMax: +monthsMax.toFixed(1),
+          hasMonthlyAvg: true
+        };
+      }
+
+      const totalScore = +((monthsAvg !== null ? monthsAvg : 0) + otherSum).toFixed(1);
+      const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+      return {
+        enteredCount,
+        score: totalScore,
+        max: totalMax,
+        percent: pct,
+        monthsAvg,
+        monthsMax: +monthsMax.toFixed(1),
+        hasMonthlyAvg: true
+      };
+    }
+  }
 
   let enteredCount = 0;
   let sumScores = 0;
@@ -808,15 +925,15 @@ function calcColsGroupScore(student, cols, mode = 'sum') {
   });
 
   if (enteredCount === 0 || activeCols.length === 0) {
-    return { enteredCount: 0, score: null, max: mode === 'average' ? 100 : sumMax, percent: null };
+    return { enteredCount: 0, score: null, max: mode === 'average' ? 100 : sumMax, percent: null, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
   }
 
   if (mode === 'average') {
     const avgPct = pctSum / enteredCount;
-    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct) };
+    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct), monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
   }
   const pct = sumMax > 0 ? Math.round((sumScores / sumMax) * 100) : 0;
-  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct };
+  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
 }
 
 function getGradeLabel(percent, passPct, isExempt) {
@@ -846,7 +963,7 @@ function getStatusBadgeMeta(calc) {
 function calcStudentTotals(student, cls, stageFilter = 'overall') {
   const passPct = Number(cls?.passPercent ?? 50);
   const exemptPct = Number(cls?.exemptionPercent ?? 90);
-  const mode = cls?.calcMode || 'sum';
+  const mode = cls?.calcMode || 'months_avg';
   const multiTerm = classHasMultiTerms(cls);
 
   const t1 = calcColsGroupScore(student, getColsForStage(cls, 'term1'), mode);
@@ -869,6 +986,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
         status: 'pending',
         isExempt: false,
         gradeLabel: 'غير مكتمل',
+        monthsAvg: stRes.monthsAvg,
+        monthsMax: stRes.monthsMax,
+        hasMonthlyAvg: Boolean(stRes.hasMonthlyAvg),
         term1Score: t1.score,
         term1Pct: t1.percent,
         midyearPct: mid.percent,
@@ -888,6 +1008,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status,
       isExempt,
       gradeLabel: getGradeLabel(stRes.percent, passPct, isExempt),
+      monthsAvg: stRes.monthsAvg,
+      monthsMax: stRes.monthsMax,
+      hasMonthlyAvg: Boolean(stRes.hasMonthlyAvg),
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: mid.percent,
@@ -910,6 +1033,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
         status: 'pending',
         isExempt: false,
         gradeLabel: 'غير مكتمل',
+        monthsAvg: allRes.monthsAvg,
+        monthsMax: allRes.monthsMax,
+        hasMonthlyAvg: Boolean(allRes.hasMonthlyAvg),
         term1Score: t1.score,
         term1Pct: t1.percent,
         midyearPct: null,
@@ -929,6 +1055,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status,
       isExempt,
       gradeLabel: getGradeLabel(allRes.percent, passPct, isExempt),
+      monthsAvg: allRes.monthsAvg,
+      monthsMax: allRes.monthsMax,
+      hasMonthlyAvg: Boolean(allRes.hasMonthlyAvg),
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: null,
@@ -953,6 +1082,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status: 'pending',
       isExempt: false,
       gradeLabel: 'غير مكتمل',
+      monthsAvg: null,
+      monthsMax: 0,
+      hasMonthlyAvg: false,
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: mid.percent,
@@ -1177,18 +1309,32 @@ function renderHomeView() {
     </div>
 
     <div class="quick-grid">
+      <button type="button" class="quick-tile" onclick="openManualEntryModal('single')">
+        <div class="quick-tile-ico emerald">✍️</div>
+        <div>
+          <div class="quick-tile-title">إضافة طلاب ودرجات</div>
+          <div class="quick-tile-sub">إدخال يدوي سريع ومستمر</div>
+        </div>
+      </button>
+      <button type="button" class="quick-tile" onclick="openManualEntryModal('bulk')">
+        <div class="quick-tile-ico">📋</div>
+        <div>
+          <div class="quick-tile-title">إدخال قائمة كاملة</div>
+          <div class="quick-tile-sub">أسماء ودرجات دفعة واحدة</div>
+        </div>
+      </button>
       <button type="button" class="quick-tile" onclick="openPhotoImportModal('names')">
         <div class="quick-tile-ico gold">📷</div>
         <div>
           <div class="quick-tile-title">استيراد أسماء</div>
-          <div class="quick-tile-sub">من عدة صور أو نص</div>
+          <div class="quick-tile-sub">من صور أو عدسة Google</div>
         </div>
       </button>
       <button type="button" class="quick-tile" onclick="openPhotoImportModal('grades')">
         <div class="quick-tile-ico">📊</div>
         <div>
           <div class="quick-tile-title">توزيع درجات</div>
-          <div class="quick-tile-sub">من عدة صور للسجل</div>
+          <div class="quick-tile-sub">من صور أو لصق نص</div>
         </div>
       </button>
       <button type="button" class="quick-tile" onclick="switchView('daily')">
@@ -1292,7 +1438,7 @@ function renderClassesStudentsListHtml(cls, sec, query) {
   const filtered = trimmed ? secStudents.filter((s) => matchesStudentSearch(s, trimmed)) : secStudents;
 
   if (secStudents.length === 0) {
-    return '<div class="empty-state">لا يوجد طلاب في هذه الشعبة بعد.<br/><div style="display:flex; justify-content:center; gap:8px; margin-top:10px;"><button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal(\'names\')">📷 استيراد الأسماء من صور</button><button type="button" class="btn btn-sm btn-primary" onclick="openStudentModal()">+ إضافة طالب يدوياً</button></div></div>';
+    return '<div class="empty-state">لا يوجد طلاب في هذه الشعبة بعد.<br/><div style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-emerald" onclick="openManualEntryModal(\'single\')">✍️ إضافة طالب ودرجاته يدوياً</button><button type="button" class="btn btn-sm btn-primary" onclick="openManualEntryModal(\'bulk\')">📋 إدخال قائمة دفعة واحدة</button><button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal(\'names\')">📷 من صور</button></div></div>';
   }
   if (filtered.length === 0) {
     return `
@@ -1397,7 +1543,7 @@ function renderClassesView() {
                   <div class="item-top">
                     <div style="cursor:pointer;" onclick="selectClassAndFirstSection('${c.id}')">
                       <h3 class="item-title">${escapeHTML(c.name)}</h3>
-                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${c.calcMode === 'average' ? 'نظام المعدل' : 'نظام المجموع'} (النجاح ${c.passPercent ?? 50}% • الإعفاء ${c.exemptionPercent ?? 90}%)</div>
+                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${getCalcModeLabel(c.calcMode)} (النجاح ${c.passPercent ?? 50}% • الإعفاء ${c.exemptionPercent ?? 90}%)</div>
                     </div>
                     <div style="display:flex; gap:5px;">
                       <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${c.id}')">تعديل</button>
@@ -1446,8 +1592,9 @@ function renderClassesView() {
           />
           <button type="button" id="classes-search-clear" class="search-clear-btn" ${studentSearchQuery.trim() ? '' : 'hidden'} onclick="clearClassesSearch()" aria-label="مسح البحث">×</button>
         </div>
-        <button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal('names')">📷 استيراد من صور</button>
-        <button type="button" class="btn btn-sm btn-primary" onclick="openStudentModal()">+ طالب</button>
+        <button type="button" class="btn btn-sm btn-emerald" onclick="openManualEntryModal('single')">✍️ + طالب ودرجاته</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="openManualEntryModal('bulk')">📋 قائمة دفعة واحدة</button>
+        <button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal('names')">📷 من صور</button>
       </div>
 
       <div id="classes-students-list">
@@ -1537,8 +1684,9 @@ function openClassModal(classId = null) {
       <div class="form-group">
         <label class="form-label">طريقة حساب مجموع الفصل الواحد</label>
         <select name="calcMode" class="select">
-          <option value="sum" ${(!cls || cls.calcMode === 'sum') ? 'selected' : ''}>مجموع الخانات (مثلاً 30+30+20+20 = 100)</option>
-          <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات (من 100%)</option>
+          <option value="months_avg" ${(!cls || cls.calcMode === 'months_avg') ? 'selected' : ''}>معدل الشهرين (÷2) + اليومي والسلوك (60+60÷2 + 20+20 = 100)</option>
+          <option value="sum" ${cls?.calcMode === 'sum' ? 'selected' : ''}>مجموع الخانات المباشر بدون قسمة</option>
+          <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات بالتساوي (من 100%)</option>
         </select>
       </div>
       <div class="form-row">
@@ -1562,7 +1710,8 @@ function saveClassForm(e, classId = '') {
   const fd = new FormData(e.target);
   const name = String(fd.get('name') || '').trim();
   const subject = String(fd.get('subject') || '').trim() || state.settings.subject;
-  const calcMode = fd.get('calcMode') === 'average' ? 'average' : 'sum';
+  const rawMode = String(fd.get('calcMode') || 'months_avg');
+  const calcMode = rawMode === 'average' ? 'average' : rawMode === 'sum' ? 'sum' : 'months_avg';
   const passPercent = Math.min(100, Math.max(1, Number(fd.get('passPercent')) || 50));
   const exemptionPercent = Math.min(100, Math.max(passPercent, Number(fd.get('exemptionPercent')) || 90));
   if (!name) return;
@@ -1588,6 +1737,7 @@ function saveClassForm(e, classId = '') {
       name,
       subject,
       calcMode,
+      _v4MonthlyMigrated: true,
       passPercent,
       exemptionPercent,
       sections,
@@ -1676,26 +1826,749 @@ function deleteSection(classId, sectionId) {
   renderCurrentView();
 }
 
-function openStudentModal(studentId = null) {
-  const cls = getSelectedClass();
-  const sec = getSelectedSection();
-  if (!cls || !sec) {
-    showToast('أضف صفاً وشعبة أولاً', 'error');
+/* ==========================================================================
+   إدخال الطلاب والدرجات يدوياً (فردي مستمر + دفعة واحدة + إضافة مباشرة بالسجل)
+   ========================================================================== */
+let manualEntryState = {
+  mode: 'single', // 'single' | 'bulk'
+  classId: '',
+  sectionId: '',
+  stage: 'term1',
+  addedCount: 0,
+  updatedCount: 0,
+  bulkText: '',
+  updateExisting: true
+};
+
+function manualDigitsToWestern(str) {
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  const fa = '۰۱۲۳۴۵۶۷۸۹';
+  return String(str || '').replace(/[٠-٩۰-۹]/g, (ch) => {
+    const i1 = ar.indexOf(ch);
+    if (i1 !== -1) return String(i1);
+    const i2 = fa.indexOf(ch);
+    return i2 !== -1 ? String(i2) : ch;
+  });
+}
+
+function getManualStageCols(cls, stage) {
+  if (!cls) return [];
+  const allCols = cls.columns || [];
+  if (!stage || stage === 'all') return allCols;
+  const filtered = getColsForStage(cls, stage);
+  return filtered.length ? filtered : allCols;
+}
+
+function parseManualBulkLines(rawText, cols, existingStudents = []) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  const existingMap = new Map();
+  (existingStudents || []).forEach((st) => {
+    const k = normalizeSearchText(st.name);
+    if (k && !existingMap.has(k)) existingMap.set(k, st);
+  });
+
+  const seenInBatch = new Set();
+  const rows = [];
+
+  lines.forEach((rawLine) => {
+    let line = manualDigitsToWestern(rawLine).trim();
+    if (!line) return;
+
+    // Strip leading serial number like "1-", "1.", "(1)", "1/", or "1 علي..."
+    line = line.replace(/^[\s\(\[\{\|\-]*\d{1,3}\s*[\-\.\)\]\}\/،:|]\s*/, '').trim();
+    line = line.replace(/^\d{1,3}\s+(?=[\u0621-\u064A\u0671-\u06CCa-zA-Z])/, '').trim();
+    if (!line) return;
+
+    const numMatches = line.match(/\d+(?:\.\d+)?/g) || [];
+    const nums = numMatches.map((x) => Number(x)).filter((n) => !Number.isNaN(n) && n >= 0);
+
+    const namePart = line
+      .replace(/\d+(?:\.\d+)?/g, ' ')
+      .replace(/[\-\|\/،,:;=_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!namePart || namePart.length < 2) return;
+    const norm = normalizeSearchText(namePart);
+    if (!norm || seenInBatch.has(norm)) return;
+    seenInBatch.add(norm);
+
+    const scoresMap = {};
+    const overMaxCols = [];
+    nums.forEach((val, idx) => {
+      if (idx < cols.length) {
+        const col = cols[idx];
+        scoresMap[col.id] = val;
+        if (val > Number(col.maxScore)) overMaxCols.push(col.name);
+      }
+    });
+
+    const existingStudent = existingMap.get(norm) || null;
+    rows.push({
+      name: namePart,
+      scoresMap,
+      scoreCount: Object.keys(scoresMap).length,
+      existingStudent,
+      overMaxCols
+    });
+  });
+
+  return rows;
+}
+
+function openManualEntryModal(initialMode = 'single', presetClassId = '', presetSectionId = '', presetStage = '') {
+  if (state.classes.length === 0) {
+    openModal(
+      '✍️ إضافة طلاب ودرجات يدوياً',
+      `<div class="empty-state">أضف أول صف دراسي وشعبة أولاً حتى تتمكن من إدخال الطلاب والدرجات.<br/><button type="button" class="btn btn-sm btn-primary" style="margin-top:10px;" onclick="openClassModal()">+ إضافة صف دراسي جديد</button></div>`
+    );
     return;
   }
-  const stu = studentId ? state.students.find((s) => s.id === studentId) : null;
-  const targetCls = stu ? state.classes.find((c) => c.id === stu.classId) || cls : cls;
-  const secOpts = (targetCls.sections || [])
-    .map((sc) => `<option value="${sc.id}" ${(stu ? stu.sectionId : sec.id) === sc.id ? 'selected' : ''}>${escapeHTML(sc.name)}</option>`)
+
+  const cls = state.classes.find((c) => c.id === (presetClassId || selectedClassId)) || state.classes[0];
+  const preferredSec = presetSectionId || (gradesSectionFilter !== 'all' ? gradesSectionFilter : selectedSectionId);
+  const sec = (cls.sections || []).find((sc) => sc.id === preferredSec) || cls.sections?.[0];
+  const candidateStage = presetStage || gradesStageTab || 'term1';
+  const validStage =
+    candidateStage === 'all' || getColsForStage(cls, candidateStage).length > 0
+      ? candidateStage
+      : getColumnStage((cls.columns || [])[0] || {});
+
+  manualEntryState = {
+    mode: initialMode === 'bulk' ? 'bulk' : 'single',
+    classId: cls.id,
+    sectionId: sec?.id || '',
+    stage: validStage || 'all',
+    addedCount: 0,
+    updatedCount: 0,
+    bulkText: '',
+    updateExisting: true
+  };
+
+  renderManualEntryModal();
+}
+
+function manualEntryChangeClass(classId) {
+  const cls = state.classes.find((c) => c.id === classId);
+  manualEntryState.classId = classId;
+  manualEntryState.sectionId = cls?.sections?.[0]?.id || '';
+  if (cls && manualEntryState.stage !== 'all' && getColsForStage(cls, manualEntryState.stage).length === 0) {
+    manualEntryState.stage = 'term1';
+  }
+  renderManualEntryModal();
+}
+
+function manualEntrySwitchMode(mode) {
+  manualEntryState.mode = mode === 'bulk' ? 'bulk' : 'single';
+  renderManualEntryModal();
+}
+
+function renderManualLiveCalcBadgeHtml(cls, stage, scoresMap) {
+  const stageFilter = !classHasMultiTerms(cls) || stage === 'all' || stage === 'final' ? 'overall' : stage;
+  const mockStu = { scores: scoresMap || {} };
+  const calc = calcStudentTotals(mockStu, cls, stageFilter);
+  if (calc.status === 'pending') {
+    return '<span class="badge badge-muted" style="white-space:normal; text-align:center; line-height:1.45; padding:4px 8px;">أدخل الدرجات لحساب المجموع والنتيجة تلقائياً (أو اتركها فارغة لإضافة الاسم فقط)</span>';
+  }
+  const sm = getStatusBadgeMeta(calc);
+  const mAvgTxt = calc.monthsAvg !== null ? `<span>معدل الشهرين (÷2): <strong>${formatScore(calc.monthsAvg)}</strong></span> • ` : '';
+  return `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%;">
+      <div style="font-size:0.78rem; color:var(--primary);">
+        ${mAvgTxt}المجموع: <strong>${formatScore(calc.finalScore)} / ${calc.finalMax}</strong>
+      </div>
+      <span class="badge ${sm.badgeCls}">${sm.label}${calc.percent !== null ? ` ${calc.percent}%` : ''}</span>
+    </div>
+  `;
+}
+
+function updateManualSinglePreview() {
+  const cls = state.classes.find((c) => c.id === manualEntryState.classId);
+  const box = document.getElementById('manual-single-preview');
+  if (!cls || !box) return;
+  const scoresMap = {};
+  document.querySelectorAll('#manual-single-form input[data-manual-col]').forEach((inp) => {
+    const colId = inp.dataset.manualCol;
+    const colMax = Number(inp.dataset.colMax) || 100;
+    const raw = manualDigitsToWestern(inp.value).trim();
+    if (raw !== '' && !Number.isNaN(Number(raw))) {
+      const val = Number(raw);
+      scoresMap[colId] = val;
+      inp.classList.toggle('over-max', val > colMax);
+    } else {
+      inp.classList.remove('over-max');
+    }
+  });
+  box.innerHTML = renderManualLiveCalcBadgeHtml(cls, manualEntryState.stage, scoresMap);
+}
+
+function handleManualSingleKeydown(e, fieldIdx, totalFields) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (fieldIdx < totalFields - 1) {
+    const next = document.querySelector(`#manual-single-form [data-manual-idx="${fieldIdx + 1}"]`);
+    if (next) {
+      next.focus();
+      if (typeof next.select === 'function') next.select();
+      return;
+    }
+  }
+  saveManualSingleStudent(true);
+}
+
+function saveManualSingleStudent(keepOpen = true) {
+  const s = manualEntryState;
+  const cls = state.classes.find((c) => c.id === s.classId);
+  const sec = (cls?.sections || []).find((sc) => sc.id === s.sectionId);
+  if (!cls || !sec) {
+    showToast('اختر الصف والشعبة أولاً', 'error');
+    return;
+  }
+
+  const nameEl = document.getElementById('manual-stu-name');
+  const name = String(nameEl?.value || '').trim();
+  if (!name) {
+    showToast('اكتب اسم الطالب أولاً', 'error');
+    nameEl?.focus();
+    return;
+  }
+
+  const scores = {};
+  document.querySelectorAll('#manual-single-form input[data-manual-col]').forEach((inp) => {
+    const raw = manualDigitsToWestern(inp.value).trim();
+    if (raw !== '' && !Number.isNaN(Number(raw)) && Number(raw) >= 0) {
+      scores[inp.dataset.manualCol] = Number(raw);
+    }
+  });
+
+  const phone = String(document.getElementById('manual-stu-phone')?.value || '').trim();
+  const behaviorRating = document.getElementById('manual-stu-behavior')?.value || 'ممتاز';
+  const notes = String(document.getElementById('manual-stu-notes')?.value || '').trim();
+
+  // Check if student already exists in this section
+  const norm = normalizeSearchText(name);
+  const existing = state.students.find(
+    (st) => st.classId === cls.id && st.sectionId === sec.id && normalizeSearchText(st.name) === norm
+  );
+
+  if (existing) {
+    if (Object.keys(scores).length > 0) {
+      existing.scores = { ...(existing.scores || {}), ...scores };
+      if (phone) existing.guardianPhone = phone;
+      if (notes) existing.notes = notes;
+      s.updatedCount++;
+      showToast(`الطالب "${existing.name}" موجود مسبقاً — تم تحديث درجاته ✓`, 'success');
+    } else {
+      showToast(`الطالب "${existing.name}" موجود مسبقاً في هذه الشعبة`, 'info');
+      nameEl?.focus();
+      nameEl?.select?.();
+      return;
+    }
+  } else {
+    state.students.push({
+      id: uid('stu'),
+      classId: cls.id,
+      sectionId: sec.id,
+      name,
+      guardianPhone: phone,
+      behaviorRating,
+      behaviorPoints: 0,
+      behaviorLogs: [],
+      scores,
+      notes
+    });
+    s.addedCount++;
+    const scCount = Object.keys(scores).length;
+    showToast(
+      scCount > 0 ? `تمت إضافة "${name}" مع (${scCount}) درجة ✓` : `تمت إضافة الطالب "${name}" ✓`,
+      'success'
+    );
+  }
+
+  selectedClassId = cls.id;
+  selectedSectionId = sec.id;
+  gradesSectionFilter = sec.id;
+  if (s.stage && s.stage !== 'all') gradesStageTab = s.stage;
+
+  saveState();
+  renderCurrentView();
+
+  if (keepOpen) {
+    renderManualEntryModal();
+  } else {
+    closeModal();
+  }
+}
+
+function renderManualBulkPreviewHtml(cls, sec, cols, rawText, updateExisting) {
+  const secStudents = cls && sec ? getSectionStudents(cls.id, sec.id) : [];
+  const rows = parseManualBulkLines(rawText, cols, secStudents);
+  if (!rawText.trim()) {
+    return '<div class="item-meta" style="text-align:center; padding:6px;">ابدأ بكتابة أو لصق أسماء الطلاب أعلاه (كل طالب في سطر) وستظهر المعاينة الفورية هنا.</div>';
+  }
+  if (rows.length === 0) {
+    return '<div class="warn-banner" style="margin:0;">لم يتم التعرف على أسماء صالحة — اكتب كل اسم طالب في سطر مستقل.</div>';
+  }
+
+  let newCount = 0;
+  let updCount = 0;
+  let dupSkipCount = 0;
+  let totalScores = 0;
+  rows.forEach((r) => {
+    totalScores += r.scoreCount;
+    if (r.existingStudent) {
+      if (updateExisting && r.scoreCount > 0) updCount++;
+      else dupSkipCount++;
+    } else {
+      newCount++;
+    }
+  });
+
+  const sampleRows = rows.slice(0, 6);
+  return `
+    <div class="info-banner" style="margin:0 0 8px; font-size:0.76rem;">
+      ✓ تم تحليل <strong>${rows.length}</strong> سطر:
+      <strong>${newCount}</strong> طالب جديد
+      ${updCount > 0 ? `• تحديث درجات <strong>${updCount}</strong> طالب موجود` : ''}
+      ${dupSkipCount > 0 ? `• تخطي <strong>${dupSkipCount}</strong> مكرر` : ''}
+      ${totalScores > 0 ? `• إجمالي الدرجات: <strong>${totalScores}</strong>` : ''}
+    </div>
+    <div class="manual-bulk-preview-list">
+      ${sampleRows
+        .map((r, i) => {
+          const scoreTags = cols
+            .filter((c) => r.scoresMap[c.id] !== undefined)
+            .map((c) => `<span class="badge ${r.scoresMap[c.id] > Number(c.maxScore) ? 'badge-fail' : 'badge-navy'}" style="font-size:0.65rem;">${escapeHTML(c.name)}: ${formatScore(r.scoresMap[c.id])}</span>`)
+            .join(' ');
+          const statusTag = r.existingStudent
+            ? updateExisting && r.scoreCount > 0
+              ? '<span class="badge badge-gold" style="font-size:0.64rem;">تحديث درجات</span>'
+              : '<span class="badge badge-muted" style="font-size:0.64rem;">موجود</span>'
+            : '<span class="badge badge-pass" style="font-size:0.64rem;">جديد</span>';
+          return `
+            <div class="manual-bulk-preview-row">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="gb-stu-num">${i + 1}</span>
+                <strong style="font-size:0.78rem;">${escapeHTML(r.name)}</strong>
+                ${statusTag}
+              </div>
+              ${scoreTags ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">${scoreTags}</div>` : ''}
+            </div>
+          `;
+        })
+        .join('')}
+      ${rows.length > 6 ? `<div class="item-meta" style="text-align:center;">... و (${rows.length - 6}) طلاب آخرين</div>` : ''}
+    </div>
+  `;
+}
+
+function updateManualBulkPreview() {
+  const ta = document.getElementById('manual-bulk-textarea');
+  if (ta) manualEntryState.bulkText = ta.value;
+  const cls = state.classes.find((c) => c.id === manualEntryState.classId);
+  const sec = (cls?.sections || []).find((sc) => sc.id === manualEntryState.sectionId);
+  const cols = getManualStageCols(cls, manualEntryState.stage);
+  const box = document.getElementById('manual-bulk-preview');
+  if (box && cls && sec) {
+    box.innerHTML = renderManualBulkPreviewHtml(cls, sec, cols, manualEntryState.bulkText, manualEntryState.updateExisting);
+  }
+}
+
+function applyManualBulkEntries() {
+  const s = manualEntryState;
+  const cls = state.classes.find((c) => c.id === s.classId);
+  const sec = (cls?.sections || []).find((sc) => sc.id === s.sectionId);
+  if (!cls || !sec) return;
+  const cols = getManualStageCols(cls, s.stage);
+  const secStudents = getSectionStudents(cls.id, sec.id);
+  const rows = parseManualBulkLines(s.bulkText, cols, secStudents);
+
+  if (rows.length === 0) {
+    showToast('اكتب اسم طالب واحد على الأقل أولاً', 'error');
+    document.getElementById('manual-bulk-textarea')?.focus();
+    return;
+  }
+
+  let added = 0;
+  let updated = 0;
+  let scoresApplied = 0;
+
+  rows.forEach((r) => {
+    if (r.existingStudent) {
+      if (s.updateExisting && r.scoreCount > 0) {
+        r.existingStudent.scores = { ...(r.existingStudent.scores || {}), ...r.scoresMap };
+        updated++;
+        scoresApplied += r.scoreCount;
+      }
+      return;
+    }
+    state.students.push({
+      id: uid('stu'),
+      classId: cls.id,
+      sectionId: sec.id,
+      name: r.name,
+      guardianPhone: '',
+      behaviorRating: 'ممتاز',
+      behaviorPoints: 0,
+      behaviorLogs: [],
+      scores: { ...r.scoresMap },
+      notes: ''
+    });
+    added++;
+    scoresApplied += r.scoreCount;
+  });
+
+  if (added === 0 && updated === 0) {
+    showToast('جميع الأسماء المدخلة موجودة مسبقاً في هذه الشعبة', 'info');
+    return;
+  }
+
+  selectedClassId = cls.id;
+  selectedSectionId = sec.id;
+  gradesSectionFilter = sec.id;
+  if (s.stage && s.stage !== 'all') gradesStageTab = s.stage;
+
+  saveState();
+  closeModal();
+  renderCurrentView();
+
+  const parts = [];
+  if (added > 0) parts.push(`إضافة (${added}) طالب`);
+  if (updated > 0) parts.push(`تحديث (${updated}) طالب`);
+  if (scoresApplied > 0) parts.push(`توزيع (${scoresApplied}) درجة`);
+  showToast(`تم ${parts.join(' و')} بنجاح ✓`, 'success');
+}
+
+function renderManualEntryModal() {
+  const s = manualEntryState;
+  const cls = state.classes.find((c) => c.id === s.classId) || state.classes[0];
+  if (!cls) return;
+  if (cls.id !== s.classId) {
+    s.classId = cls.id;
+    s.sectionId = cls.sections?.[0]?.id || '';
+  }
+  const sections = cls.sections || [];
+  const sec = sections.find((sc) => sc.id === s.sectionId) || sections[0];
+  if (sec && sec.id !== s.sectionId) s.sectionId = sec.id;
+
+  const stageCols = getManualStageCols(cls, s.stage);
+  const monthlyMeta = getStageMonthlyAvgMeta(cls, s.stage);
+  const stageOptions = ['term1', 'midyear', 'term2', 'final', 'all']
+    .map((k) => {
+      const cnt = k === 'all' ? (cls.columns || []).length : getColsForStage(cls, k).length;
+      if (k !== 'all' && cnt === 0) return '';
+      return `<option value="${k}" ${s.stage === k ? 'selected' : ''}>${STAGE_LABELS[k]} (${cnt} خانات)</option>`;
+    })
+    .filter(Boolean)
     .join('');
 
+  const sessionBanner =
+    s.addedCount > 0 || s.updatedCount > 0
+      ? `<div class="info-banner" style="margin-bottom:10px; font-size:0.78rem;">
+          ✓ في هذه الجلسة: ${s.addedCount > 0 ? `تمت إضافة <strong>${s.addedCount}</strong> طالب` : ''}${s.addedCount > 0 && s.updatedCount > 0 ? ' • ' : ''}${s.updatedCount > 0 ? `تحديث درجات <strong>${s.updatedCount}</strong> طالب` : ''} — يمكنك متابعة الإدخال فوراً!
+        </div>`
+      : '';
+
+  let bodyHtml = '';
+  if (s.mode === 'single') {
+    const totalNavFields = 1 + stageCols.length;
+    bodyHtml = `
+      ${sessionBanner}
+      <form id="manual-single-form" onsubmit="event.preventDefault(); saveManualSingleStudent(true);">
+        <div class="form-group">
+          <label class="form-label">اسم الطالب الثلاثي</label>
+          <input
+            id="manual-stu-name"
+            type="text"
+            required
+            class="input"
+            data-manual-idx="0"
+            placeholder="مثال: علي حسين كريم"
+            autocomplete="off"
+            onkeydown="handleManualSingleKeydown(event, 0, ${totalNavFields})"
+          />
+        </div>
+
+        <div class="manual-scores-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:7px; flex-wrap:wrap;">
+            <strong style="font-size:0.8rem; color:var(--primary);">📊 درجات الطالب (${STAGE_LABELS[s.stage] || 'السجل'}) — اختياري</strong>
+            ${monthlyMeta.active ? '<span class="badge badge-navy" style="font-size:0.65rem;">(الشهر1 + الشهر2) ÷ 2 + اليومي + السلوك</span>' : ''}
+          </div>
+          ${
+            stageCols.length === 0
+              ? '<div class="item-meta">لا توجد خانات درجات في هذا الفصل بعد — يمكنك إضافة الطالب الآن وإضافة الخانات لاحقاً.</div>'
+              : `
+            <div class="manual-scores-grid">
+              ${stageCols
+                .map(
+                  (col, idx) => `
+                <div class="manual-score-field">
+                  <label class="manual-score-lbl">${escapeHTML(col.name)} <small>(من ${col.maxScore}${monthlyMeta.active && isMonthlyExamColumn(col) ? ' ÷2' : ''})</small></label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    inputmode="decimal"
+                    class="input manual-score-inp"
+                    data-manual-col="${col.id}"
+                    data-col-max="${col.maxScore}"
+                    data-manual-idx="${idx + 1}"
+                    placeholder="0 - ${col.maxScore}"
+                    oninput="updateManualSinglePreview()"
+                    onkeydown="handleManualSingleKeydown(event, ${idx + 1}, ${totalNavFields})"
+                  />
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+            <div id="manual-single-preview" class="manual-live-preview">
+              ${renderManualLiveCalcBadgeHtml(cls, s.stage, {})}
+            </div>
+          `
+          }
+        </div>
+
+        <details style="margin:8px 0 12px;">
+          <summary style="cursor:pointer; font-size:0.77rem; font-weight:700; color:var(--text-muted);">
+            + بيانات إضافية اختيارية (هاتف ولي الأمر، تقييم السلوك، ملاحظات)
+          </summary>
+          <div class="form-row" style="margin-top:8px;">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label">هاتف ولي الأمر (واتساب)</label>
+              <input id="manual-stu-phone" type="tel" class="input" placeholder="0770xxxxxxx" />
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label">تقييم السلوك العام</label>
+              <select id="manual-stu-behavior" class="select">
+                <option value="ممتاز" selected>ممتاز</option>
+                <option value="جيد">جيد</option>
+                <option value="مقبول">مقبول</option>
+                <option value="يحتاج متابعة">يحتاج متابعة</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">ملاحظات عن الطالب</label>
+            <input id="manual-stu-notes" type="text" class="input" placeholder="اختياري..." />
+          </div>
+        </details>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="submit" id="btn-manual-save-next" class="btn btn-emerald" style="flex:1.4;">✓ حفظ وإضافة الطالب التالي</button>
+          <button type="button" id="btn-manual-save-close" class="btn btn-primary" style="flex:1;" onclick="saveManualSingleStudent(false)">✓ حفظ وإغلاق</button>
+        </div>
+      </form>
+    `;
+  } else {
+    const colOrderChips = stageCols
+      .map((c, idx) => `<span class="badge badge-navy" style="font-size:0.67rem;">${idx + 1}. ${escapeHTML(c.name)} (${c.maxScore})</span>`)
+      .join(' ');
+    const sampleNums = stageCols.map((c) => Math.round(Number(c.maxScore) * 0.85)).join(' ');
+    bodyHtml = `
+      <div class="info-banner" style="margin-bottom:8px; font-size:0.74rem;">
+        <strong>💡 اكتب كل طالب في سطر مستقل:</strong> يمكنك كتابة <strong>الأسماء فقط</strong>، أو كتابة <strong>الاسم متبوعاً بالدرجات</strong> بمسافة واحدة لتُوزّع تلقائياً على خانات الفصل بالترتيب:
+        ${colOrderChips ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:5px;">${colOrderChips}</div>` : ''}
+      </div>
+
+      <div class="form-group" style="margin-bottom:8px;">
+        <label class="form-label">قائمة الطلاب (والدرجات اختيارياً — كل طالب في سطر)</label>
+        <textarea
+          id="manual-bulk-textarea"
+          class="textarea"
+          rows="7"
+          placeholder="مثال (أسماء فقط):\nعلي حسين كريم\nمصطفى أحمد جاسم\n\nأو مثال (أسماء + درجات بالترتيب):\nعلي حسين كريم ${sampleNums || '54 58 18 20'}\nزينب حيدر محمد ${sampleNums || '58 60 20 20'}"
+          oninput="updateManualBulkPreview()"
+        >${escapeHTML(s.bulkText)}</textarea>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:7px; font-size:0.77rem; font-weight:700; margin-bottom:10px; cursor:pointer; color:var(--primary);">
+        <input type="checkbox" ${s.updateExisting ? 'checked' : ''} onchange="manualEntryState.updateExisting = this.checked; updateManualBulkPreview();" />
+        تحديث درجات الطالب تلقائياً إذا كان اسمه موجوداً مسبقاً في الشعبة
+      </label>
+
+      <div id="manual-bulk-preview" style="margin-bottom:10px;">
+        ${renderManualBulkPreviewHtml(cls, sec, stageCols, s.bulkText, s.updateExisting)}
+      </div>
+
+      <button type="button" id="btn-apply-manual-bulk" class="btn btn-emerald btn-block" onclick="applyManualBulkEntries()">
+        ✓ اعتماد وإضافة الطلاب والدرجات إلى ${escapeHTML(cls.name)} — ${escapeHTML(sec?.name || '')}
+      </button>
+    `;
+  }
+
   openModal(
-    stu ? 'تعديل بيانات الطالب' : `إضافة طالب إلى ${cls.name} - ${sec.name}`,
+    '✍️ إدخال الطلاب والدرجات يدوياً',
     `
-    <form onsubmit="saveStudentForm(event, '${stu?.id || ''}', '${targetCls.id}')">
+    <div class="segmented" style="margin-bottom:10px;">
+      <button type="button" class="seg-btn ${s.mode === 'single' ? 'active' : ''}" onclick="manualEntrySwitchMode('single')">1. طالب + درجاته (مستمر)</button>
+      <button type="button" class="seg-btn ${s.mode === 'bulk' ? 'active' : ''}" onclick="manualEntrySwitchMode('bulk')">2. قائمة طلاب دفعة واحدة</button>
+    </div>
+
+    <div class="form-row" style="margin-bottom:8px;">
+      <div>
+        <label class="form-label">الصف الدراسي</label>
+        <select class="select" style="height:36px;" onchange="manualEntryChangeClass(this.value)">
+          ${state.classes.map((c) => `<option value="${c.id}" ${c.id === cls.id ? 'selected' : ''}>${escapeHTML(c.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">الشعبة</label>
+        <select class="select" style="height:36px;" onchange="manualEntryState.sectionId = this.value; renderManualEntryModal()">
+          ${sections.map((sc) => `<option value="${sc.id}" ${sc.id === sec?.id ? 'selected' : ''}>${escapeHTML(sc.name)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    ${
+      stageOptions
+        ? `
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">الفصل / خانات الدرجات المستهدفة</label>
+        <select class="select" style="height:36px;" onchange="manualEntryState.stage = this.value; renderManualEntryModal()">
+          ${stageOptions}
+        </select>
+      </div>
+    `
+        : ''
+    }
+
+    ${bodyHtml}
+  `
+  );
+
+  setTimeout(() => {
+    if (s.mode === 'single') {
+      document.getElementById('manual-stu-name')?.focus();
+    } else {
+      document.getElementById('manual-bulk-textarea')?.focus();
+    }
+  }, 50);
+}
+
+function updateGradebookInlinePreview(classId, stageKey) {
+  const cls = state.classes.find((c) => c.id === classId);
+  const box = document.getElementById('gb-inline-preview');
+  if (!cls || !box) return;
+  const scoresMap = {};
+  document.querySelectorAll('#gb-inline-add-form input[data-gb-add-col]').forEach((inp) => {
+    const colId = inp.dataset.gbAddCol;
+    const colMax = Number(inp.dataset.colMax) || 100;
+    const raw = manualDigitsToWestern(inp.value).trim();
+    if (raw !== '' && !Number.isNaN(Number(raw))) {
+      const val = Number(raw);
+      scoresMap[colId] = val;
+      inp.classList.toggle('over-max', val > colMax);
+    } else {
+      inp.classList.remove('over-max');
+    }
+  });
+  box.innerHTML = renderManualLiveCalcBadgeHtml(cls, stageKey, scoresMap);
+}
+
+function submitGradebookInlineQuickAdd(e, classId) {
+  e.preventDefault();
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const secSelect = document.getElementById('gb-inline-sec');
+  const sectionId =
+    (secSelect && secSelect.value) ||
+    (gradesSectionFilter !== 'all' ? gradesSectionFilter : selectedSectionId) ||
+    cls.sections?.[0]?.id ||
+    '';
+  const sec = (cls.sections || []).find((sc) => sc.id === sectionId);
+  if (!sec) {
+    showToast('أضف شعبة لهذا الصف أولاً', 'error');
+    return;
+  }
+
+  const nameEl = document.getElementById('gb-inline-name');
+  const name = String(nameEl?.value || '').trim();
+  if (!name) {
+    showToast('اكتب اسم الطالب الثلاثي أولاً', 'error');
+    nameEl?.focus();
+    return;
+  }
+
+  const scores = {};
+  document.querySelectorAll('#gb-inline-add-form input[data-gb-add-col]').forEach((inp) => {
+    const raw = manualDigitsToWestern(inp.value).trim();
+    if (raw !== '' && !Number.isNaN(Number(raw)) && Number(raw) >= 0) {
+      scores[inp.dataset.gbAddCol] = Number(raw);
+    }
+  });
+
+  const norm = normalizeSearchText(name);
+  const existing = state.students.find(
+    (st) => st.classId === cls.id && st.sectionId === sec.id && normalizeSearchText(st.name) === norm
+  );
+
+  if (existing) {
+    if (Object.keys(scores).length > 0) {
+      existing.scores = { ...(existing.scores || {}), ...scores };
+      showToast(`تم تحديث درجات الطالب "${existing.name}" ✓`, 'success');
+    } else {
+      showToast(`الطالب "${existing.name}" موجود مسبقاً في هذه الشعبة`, 'info');
+      nameEl?.focus();
+      return;
+    }
+  } else {
+    state.students.push({
+      id: uid('stu'),
+      classId: cls.id,
+      sectionId: sec.id,
+      name,
+      guardianPhone: '',
+      behaviorRating: 'ممتاز',
+      behaviorPoints: 0,
+      behaviorLogs: [],
+      scores,
+      notes: ''
+    });
+    const scCount = Object.keys(scores).length;
+    showToast(
+      scCount > 0 ? `تمت إضافة "${name}" مع (${scCount}) درجة إلى السجل ✓` : `تمت إضافة الطالب "${name}" إلى السجل ✓`,
+      'success'
+    );
+  }
+
+  saveState();
+  renderGradesView();
+  setTimeout(() => {
+    const nextInp = document.getElementById('gb-inline-name');
+    if (nextInp) {
+      nextInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nextInp.focus();
+    }
+  }, 60);
+}
+
+function openStudentModal(studentId = null) {
+  if (!studentId) {
+    openManualEntryModal('single');
+    return;
+  }
+  const cls = getSelectedClass();
+  const sec = getSelectedSection();
+  const stu = state.students.find((s) => s.id === studentId);
+  if (!stu) {
+    openManualEntryModal('single');
+    return;
+  }
+  const targetCls = state.classes.find((c) => c.id === stu.classId) || cls;
+  if (!targetCls) return;
+  const secOpts = (targetCls.sections || [])
+    .map((sc) => `<option value="${sc.id}" ${stu.sectionId === sc.id ? 'selected' : ''}>${escapeHTML(sc.name)}</option>`)
+    .join('');
+  const allCols = targetCls.columns || [];
+
+  openModal(
+    'تعديل بيانات ودرجات الطالب',
+    `
+    <form onsubmit="saveStudentForm(event, '${stu.id}', '${targetCls.id}')">
       <div class="form-group">
         <label class="form-label">اسم الطالب الثلاثي</label>
-        <input required name="name" class="input" placeholder="مثال: مصطفى أحمد كريم" value="${escapeHTML(stu?.name || '')}" />
+        <input required name="name" class="input" placeholder="مثال: مصطفى أحمد كريم" value="${escapeHTML(stu.name || '')}" />
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -1704,20 +2577,55 @@ function openStudentModal(studentId = null) {
         </div>
         <div class="form-group">
           <label class="form-label">هاتف ولي الأمر (اختياري للواتساب)</label>
-          <input type="tel" name="guardianPhone" class="input" placeholder="0770xxxxxxx" value="${escapeHTML(stu?.guardianPhone || '')}" />
+          <input type="tel" name="guardianPhone" class="input" placeholder="0770xxxxxxx" value="${escapeHTML(stu.guardianPhone || '')}" />
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">تقييم السلوك العام</label>
-        <select name="behaviorRating" class="select">
-          ${['ممتاز', 'جيد', 'مقبول', 'يحتاج متابعة'].map((b) => `<option value="${b}" ${(stu?.behaviorRating || 'ممتاز') === b ? 'selected' : ''}>${b}</option>`).join('')}
-        </select>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">تقييم السلوك العام</label>
+          <select name="behaviorRating" class="select">
+            ${['ممتاز', 'جيد', 'مقبول', 'يحتاج متابعة'].map((b) => `<option value="${b}" ${(stu.behaviorRating || 'ممتاز') === b ? 'selected' : ''}>${b}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظات عن الطالب</label>
+          <input name="notes" class="input" placeholder="اختياري..." value="${escapeHTML(stu.notes || '')}" />
+        </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">ملاحظات عن الطالب</label>
-        <input name="notes" class="input" placeholder="اختياري..." value="${escapeHTML(stu?.notes || '')}" />
-      </div>
-      <button type="submit" class="btn btn-primary btn-block">${stu ? 'حفظ التعديلات' : 'إضافة الطالب'}</button>
+
+      ${
+        allCols.length > 0
+          ? `
+        <div class="manual-scores-box" style="margin-bottom:12px;">
+          <strong style="display:block; font-size:0.8rem; color:var(--primary); margin-bottom:7px;">📊 تعديل درجات الطالب</strong>
+          <div class="manual-scores-grid">
+            ${allCols
+              .map((col) => {
+                const val = stu.scores?.[col.id];
+                return `
+                  <div class="manual-score-field">
+                    <label class="manual-score-lbl">${escapeHTML(col.name)} <small>(${col.maxScore})</small></label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      inputmode="decimal"
+                      name="score_${col.id}"
+                      class="input manual-score-inp"
+                      value="${val !== undefined && val !== null ? val : ''}"
+                      placeholder="-"
+                    />
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      <button type="submit" class="btn btn-primary btn-block">حفظ التعديلات والدرجات</button>
     </form>
   `
   );
@@ -1732,6 +2640,14 @@ function saveStudentForm(e, studentId = '', classId) {
   const guardianPhone = String(fd.get('guardianPhone') || '').trim();
   const behaviorRating = fd.get('behaviorRating') || 'ممتاز';
   const notes = String(fd.get('notes') || '').trim();
+  const targetCls = state.classes.find((c) => c.id === classId);
+  const nextScores = {};
+  (targetCls?.columns || []).forEach((col) => {
+    const raw = manualDigitsToWestern(fd.get(`score_${col.id}`) ?? '').trim();
+    if (raw !== '' && !Number.isNaN(Number(raw)) && Number(raw) >= 0) {
+      nextScores[col.id] = Number(raw);
+    }
+  });
 
   if (studentId) {
     const stu = state.students.find((s) => s.id === studentId);
@@ -1741,8 +2657,9 @@ function saveStudentForm(e, studentId = '', classId) {
       stu.guardianPhone = guardianPhone;
       stu.behaviorRating = behaviorRating;
       stu.notes = notes;
+      stu.scores = nextScores;
     }
-    showToast('تم تحديث بيانات الطالب ✓', 'success');
+    showToast('تم تحديث بيانات ودرجات الطالب ✓', 'success');
   } else {
     state.students.push({
       id: uid('stu'),
@@ -1753,7 +2670,7 @@ function saveStudentForm(e, studentId = '', classId) {
       behaviorRating,
       behaviorPoints: 0,
       behaviorLogs: [],
-      scores: {},
+      scores: nextScores,
       notes
     });
     showToast(`تمت إضافة الطالب (${name}) ✓`, 'success');
@@ -1801,7 +2718,8 @@ function mirrorTerm1ToTerm2(classId, stayInManager = false) {
         name: newName,
         maxScore: col.maxScore,
         includeInTotal: col.includeInTotal !== false,
-        stage: 'term2'
+        stage: 'term2',
+        isMonthlyExam: isMonthlyExamColumn(col)
       });
       existingT2Names.add(normalizeSearchText(newName));
       added++;
@@ -1827,7 +2745,7 @@ function setupFullIraqiTerms(classId, stayInManager = false) {
   if (!cls) return;
   let added = 0;
   if (getColsForStage(cls, 'midyear').length === 0) {
-    cls.columns.push({ id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' });
+    cls.columns.push({ id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false });
     added++;
   }
   if (getColsForStage(cls, 'term2').length === 0) {
@@ -1839,13 +2757,14 @@ function setupFullIraqiTerms(classId, stayInManager = false) {
         name: `${baseName} (ف2)`,
         maxScore: col.maxScore,
         includeInTotal: col.includeInTotal !== false,
-        stage: 'term2'
+        stage: 'term2',
+        isMonthlyExam: isMonthlyExamColumn(col)
       });
       added++;
     });
   }
   if (getColsForStage(cls, 'final').length === 0) {
-    cls.columns.push({ id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' });
+    cls.columns.push({ id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false });
     added++;
   }
   saveState();
@@ -1872,6 +2791,7 @@ function renderGradesView() {
   const stageFilter = getActiveStageFilter(cls);
   const visibleCols = gradesStageTab === 'all' ? allCols : getColsForStage(cls, gradesStageTab);
   const showFinalSummaryCols = multiTerm && (gradesStageTab === 'final' || gradesStageTab === 'all');
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, gradesStageTab);
 
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const classAllStats = calcGroupPassStats(cls, 'all', stageFilter);
@@ -1897,7 +2817,13 @@ function renderGradesView() {
           </div>`
         : '';
 
-  const totalTableCols = 1 + (showFinalSummaryCols && gradesStageTab === 'final' ? 4 : 0) + visibleCols.length + (showFinalSummaryCols && gradesStageTab === 'all' ? 1 : 0) + 3;
+  const totalTableCols =
+    1 +
+    (showFinalSummaryCols && gradesStageTab === 'final' ? 4 : 0) +
+    visibleCols.length +
+    (monthlyAvgMeta.active ? 1 : 0) +
+    (showFinalSummaryCols && gradesStageTab === 'all' ? 1 : 0) +
+    3;
 
   el.innerHTML = `
     <div class="selector-bar">
@@ -1931,14 +2857,16 @@ function renderGradesView() {
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-        <button type="button" class="btn btn-xs btn-primary" onclick="openColumnModal('${cls.id}')">+ إضافة خانة</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="openManageColumnsModal('${cls.id}')">📋 إدارة الخانات (${allCols.length})</button>
+        <button type="button" class="btn btn-xs btn-emerald" onclick="openManualEntryModal('single', '${cls.id}', '${gradesSectionFilter !== 'all' ? gradesSectionFilter : ''}', '${gradesStageTab}')">✍️ + طالب ودرجاته</button>
+        <button type="button" class="btn btn-xs btn-primary" onclick="openManualEntryModal('bulk', '${cls.id}', '${gradesSectionFilter !== 'all' ? gradesSectionFilter : ''}', '${gradesStageTab}')">📋 إدخال قائمة دفعة واحدة</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openColumnModal('${cls.id}')">+ إضافة خانة</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openManageColumnsModal('${cls.id}')">⚙ إدارة الخانات (${allCols.length})</button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="sortStudentsAlphabetically('${cls.id}', '${gradesSectionFilter}')" title="ترتيب أسماء الطلاب أبجدياً أ - ي">🔤 ترتيب أبجدي</button>
         <button type="button" class="btn btn-xs btn-gold" onclick="openPhotoImportModal('grades')">📷 توزيع درجات من صور</button>
-        <button type="button" class="btn btn-xs btn-emerald" onclick="exportGradebookTotalsOnlyCSV()" title="تصدير المجموع الكلي فقط بصيغة Excel">📥 المجموع فقط</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="openExportGradesModal()">📤 خيارات التصدير</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="exportGradebookTotalsOnlyCSV()" title="تصدير المجموع الكلي فقط بصيغة Excel">📥 المجموع فقط</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openExportGradesModal()">📤 التصدير</button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="printGradebookSheet()">🖨 طباعة</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${cls.id}')">⚙ ${cls.passPercent ?? 50}% / 🏆${cls.exemptionPercent ?? 90}%</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${cls.id}')">🏆 ${cls.passPercent ?? 50}% / ${cls.exemptionPercent ?? 90}%</button>
       </div>
       ${
         stats.rows.length > 0
@@ -1971,7 +2899,7 @@ function renderGradesView() {
 
     ${
       stats.rows.length === 0
-        ? `<div class="empty-state">لا يوجد طلاب في ${escapeHTML(cls.name)} (${escapeHTML(secLabel)}).<br/><button type="button" class="btn btn-sm btn-gold" style="margin-top:8px;" onclick="openPhotoImportModal('names')">📷 استيراد أسماء من صور</button></div>`
+        ? `<div class="empty-state">لا يوجد طلاب في ${escapeHTML(cls.name)} (${escapeHTML(secLabel)}).<br/><div style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-emerald" onclick="openManualEntryModal('single', '${cls.id}', '${gradesSectionFilter !== 'all' ? gradesSectionFilter : ''}', '${gradesStageTab}')">✍️ إضافة طالب ودرجاته يدوياً</button><button type="button" class="btn btn-sm btn-primary" onclick="openManualEntryModal('bulk', '${cls.id}', '${gradesSectionFilter !== 'all' ? gradesSectionFilter : ''}', '${gradesStageTab}')">📋 قائمة طلاب دفعة واحدة</button><button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal('names')">📷 استيراد من صور</button></div></div>`
         : `
       <div class="gradebook-wrap">
         <table class="gb-table" id="gradebook-table">
@@ -1996,7 +2924,7 @@ function renderGradesView() {
                     <button type="button" class="gb-col-edit-btn" title="اضغط لتعديل أو حذف أو تحريك الخانة" onclick="openColumnModal('${cls.id}', '${col.id}')">
                       ${escapeHTML(col.name)} ✎
                     </button>
-                    <span class="gb-col-max">من ${col.maxScore}${gradesStageTab === 'all' ? ` • ${STAGE_SHORT_LABELS[getColumnStage(col)] || ''}` : ''}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
+                    <span class="gb-col-max">من ${col.maxScore}${monthlyAvgMeta.active && col.includeInTotal !== false && isMonthlyExamColumn(col) ? ' • ÷2' : ''}${gradesStageTab === 'all' ? ` • ${STAGE_SHORT_LABELS[getColumnStage(col)] || ''}` : ''}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
                   </div>
                 </th>
               `
@@ -2005,6 +2933,7 @@ function renderGradesView() {
               <th class="gb-add-col-th">
                 <button type="button" class="gb-add-col-btn" title="إضافة خانة درجات جديدة" onclick="openColumnModal('${cls.id}')">+ خانة</button>
               </th>
+              ${monthlyAvgMeta.active ? `<th>معدل الشهرين<br/><span class="gb-col-max">(÷2) من ${monthlyAvgMeta.monthsMax}</span></th>` : ''}
               ${showFinalSummaryCols && gradesStageTab === 'all' ? '<th>السعي<br/><span class="gb-col-max">السنوي</span></th>' : ''}
               <th>${totalLabel}</th>
               <th>النتيجة</th>
@@ -2062,6 +2991,7 @@ function renderGradesView() {
                       })
                       .join('')}
                     <td class="gb-add-col-td">·</td>
+                    ${monthlyAvgMeta.active ? `<td id="gb-mavg-${s.id}" class="gb-calc-cell"><strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong></td>` : ''}
                     ${showFinalSummaryCols && gradesStageTab === 'all' ? `<td id="gb-sai-${s.id}" class="gb-calc-cell ${c.isExempt ? 'gb-sai-exempt' : ''}"><strong>${c.saiScore !== null ? c.saiScore : '-'}</strong></td>` : ''}
                     <td id="gb-tot-${s.id}" class="gb-total-cell">${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</td>
                     <td id="gb-res-${s.id}"><span class="badge ${sm.badgeCls}">${sm.label}${c.percent !== null ? ` ${c.percent}%` : ''}</span></td>
@@ -2080,9 +3010,71 @@ function renderGradesView() {
         </table>
       </div>
       <div class="item-meta" style="text-align:center;">
-        💡 اضغط <strong>✎</strong> بجانب اسم الطالب لتعديل اسمه فوراً، أو تنقّل بين <strong>الفصل الأول / نصف السنة / الفصل الثاني / آخر السنة</strong>، واضغط <strong>Enter</strong> للانتقال للطالب التالي.
+        💡 ${monthlyAvgMeta.active ? 'تُحسب درجة الشهرين تلقائياً: <strong>(الشهر الأول + الشهر الثاني) ÷ 2</strong> ثم يُضاف لها التحضير اليومي والسلوك = <strong>100</strong> • ' : ''}اضغط <strong>✎</strong> بجانب اسم الطالب لتعديل اسمه، واضغط <strong>Enter</strong> للانتقال للطالب التالي.
       </div>
     `
+    }
+
+    ${
+      cls.sections && cls.sections.length > 0
+        ? `
+      <div class="gb-quick-add-card" id="gb-quick-add-card">
+        <div class="gb-quick-add-head">
+          <div>
+            <strong style="font-size:0.84rem; color:var(--primary);">✍️ إضافة طالب ودرجاته مباشرة هنا (${escapeHTML(stageTitle)})</strong>
+            <div class="item-meta">اكتب الاسم والدرجات واضغط إضافة (أو Enter) لإضافته فوراً للسجل ومتابعة الطالب التالي</div>
+          </div>
+          ${
+            gradesSectionFilter === 'all'
+              ? `<select id="gb-inline-sec" class="select" style="width:auto; height:32px; font-size:0.76rem; padding:2px 8px;">
+                  ${cls.sections.map((sc) => `<option value="${sc.id}" ${sc.id === selectedSectionId ? 'selected' : ''}>${escapeHTML(sc.name)}</option>`).join('')}
+                </select>`
+              : `<span class="badge badge-navy">${escapeHTML(secLabel)}</span>`
+          }
+        </div>
+        <form id="gb-inline-add-form" onsubmit="submitGradebookInlineQuickAdd(event, '${cls.id}')">
+          <div class="form-group" style="margin-bottom:8px;">
+            <input id="gb-inline-name" type="text" required class="input" placeholder="اكتب اسم الطالب الثلاثي الجديد..." autocomplete="off" />
+          </div>
+          ${
+            visibleCols.length > 0
+              ? `
+            <div class="manual-scores-grid" style="margin-bottom:8px;">
+              ${visibleCols
+                .map(
+                  (col) => `
+                <div class="manual-score-field">
+                  <label class="manual-score-lbl">${escapeHTML(col.name)} <small>(${col.maxScore}${monthlyAvgMeta.active && isMonthlyExamColumn(col) ? ' ÷2' : ''})</small></label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    inputmode="decimal"
+                    class="input manual-score-inp"
+                    data-gb-add-col="${col.id}"
+                    data-col-max="${col.maxScore}"
+                    placeholder="-"
+                    oninput="updateGradebookInlinePreview('${cls.id}', '${gradesStageTab}')"
+                  />
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+            <div id="gb-inline-preview" class="manual-live-preview" style="margin-bottom:8px;">
+              ${renderManualLiveCalcBadgeHtml(cls, gradesStageTab, {})}
+            </div>
+          `
+              : ''
+          }
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="submit" id="btn-gb-inline-add" class="btn btn-emerald btn-sm" style="flex:1;">+ إضافة الطالب ودرجاته للسجل</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openManualEntryModal('bulk', '${cls.id}', '${gradesSectionFilter !== 'all' ? gradesSectionFilter : ''}', '${gradesStageTab}')">📋 إدخال قائمة كاملة</button>
+          </div>
+        </form>
+      </div>
+    `
+        : ''
     }
   `;
 
@@ -2199,12 +3191,16 @@ function handleInlineScoreInput(studentId, colId, inputEl, colMax) {
   const c = calcStudentTotals(s, cls, stageFilter);
   const sm = getStatusBadgeMeta(c);
   const rowEl = document.getElementById(`gb-row-${s.id}`);
+  const mavgEl = document.getElementById(`gb-mavg-${s.id}`);
   const saiEl = document.getElementById(`gb-sai-${s.id}`);
   const totEl = document.getElementById(`gb-tot-${s.id}`);
   const resEl = document.getElementById(`gb-res-${s.id}`);
   if (rowEl) {
     rowEl.classList.remove('gb-row-pass', 'gb-row-fail', 'gb-row-exempt');
     if (sm.rowCls) rowEl.classList.add(sm.rowCls);
+  }
+  if (mavgEl) {
+    mavgEl.innerHTML = `<strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong>`;
   }
   if (saiEl) {
     saiEl.innerHTML = `<strong>${c.saiScore !== null ? c.saiScore : '-'}</strong>`;
@@ -2238,25 +3234,27 @@ function handleGradeKeyNav(e, rowIdx, colIdx) {
 }
 
 const GRADE_COLUMN_PRESETS = [
-  { name: 'الشهر الأول (ف1)', max: 30, stage: 'term1' },
-  { name: 'الشهر الثاني (ف1)', max: 30, stage: 'term1' },
-  { name: 'امتحان يومي', max: 10, stage: 'term1' },
-  { name: 'الشفهي', max: 10, stage: 'term1' },
-  { name: 'الواجبات', max: 10, stage: 'term1' },
-  { name: 'التحضير اليومي', max: 20, stage: 'term1' },
-  { name: 'نصف السنة', max: 100, stage: 'midyear' },
-  { name: 'الشهر الأول (ف2)', max: 30, stage: 'term2' },
-  { name: 'الشهر الثاني (ف2)', max: 30, stage: 'term2' },
-  { name: 'درجة آخر السنة', max: 100, stage: 'final' }
+  { name: 'الشهر الأول (ف1)', max: 60, stage: 'term1', isMonthlyExam: true },
+  { name: 'الشهر الثاني (ف1)', max: 60, stage: 'term1', isMonthlyExam: true },
+  { name: 'امتحان يومي', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'الشفهي', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'الواجبات', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'التحضير اليومي', max: 20, stage: 'term1', isMonthlyExam: false },
+  { name: 'نصف السنة', max: 100, stage: 'midyear', isMonthlyExam: false },
+  { name: 'الشهر الأول (ف2)', max: 60, stage: 'term2', isMonthlyExam: true },
+  { name: 'الشهر الثاني (ف2)', max: 60, stage: 'term2', isMonthlyExam: true },
+  { name: 'درجة آخر السنة', max: 100, stage: 'final', isMonthlyExam: false }
 ];
 
-function fillColumnPreset(name, max, stage = '') {
+function fillColumnPreset(name, max, stage = '', isMonthly = false) {
   const nEl = document.getElementById('col-name-input');
   const mEl = document.getElementById('col-max-input');
   const sEl = document.getElementById('col-stage-select');
+  const moEl = document.getElementById('chk-col-monthly');
   if (nEl) nEl.value = name;
   if (mEl) mEl.value = max;
   if (sEl && stage) sEl.value = stage;
+  if (moEl) moEl.checked = Boolean(isMonthly);
   nEl?.focus();
 }
 
@@ -2277,7 +3275,7 @@ function openColumnModal(classId, colId = null) {
         <label class="form-label">خانات جاهزة (اضغط للتعبئة السريعة):</label>
         <div class="col-preset-chips">
           ${GRADE_COLUMN_PRESETS.map(
-            (p) => `<button type="button" class="col-preset-chip" onclick="fillColumnPreset('${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}')">${escapeHTML(p.name)} (${p.max})</button>`
+            (p) => `<button type="button" class="col-preset-chip" onclick="fillColumnPreset('${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}', ${Boolean(p.isMonthlyExam)})">${escapeHTML(p.name)} (${p.max})</button>`
           ).join('')}
         </div>
       </div>
@@ -2307,6 +3305,10 @@ function openColumnModal(classId, colId = null) {
       <div class="form-group" style="display:flex; align-items:center; gap:8px;">
         <input type="checkbox" id="chk-col-incl" name="includeInTotal" ${!col || col.includeInTotal !== false ? 'checked' : ''} />
         <label for="chk-col-incl" style="font-size:0.84rem; font-weight:700;">تدخل هذه الخانة في حساب المجموع النهائي والنجاح</label>
+      </div>
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="chk-col-monthly" name="isMonthlyExam" ${col && isMonthlyExamColumn(col) ? 'checked' : ''} />
+        <label for="chk-col-monthly" style="font-size:0.8rem; font-weight:700; color:var(--primary);">امتحان شهري (يُجمع مع الشهر الآخر ويُقسم على 2)</label>
       </div>
       <button type="submit" class="btn btn-primary btn-block">${col ? 'حفظ تعديل الخانة' : '+ إضافة الخانة للسجل'}</button>
     </form>
@@ -2501,6 +3503,7 @@ function saveColumnForm(e, classId, colId = '') {
   const maxScore = Math.max(1, Number(fd.get('maxScore')) || 10);
   const stage = String(fd.get('stage') || (gradesStageTab !== 'all' ? gradesStageTab : 'term1'));
   const includeInTotal = Boolean(fd.get('includeInTotal'));
+  const isMonthlyExam = Boolean(fd.get('isMonthlyExam'));
   if (!name) return;
 
   if (colId) {
@@ -2510,10 +3513,11 @@ function saveColumnForm(e, classId, colId = '') {
       col.maxScore = maxScore;
       col.stage = STAGE_SHORT_LABELS[stage] ? stage : 'term1';
       col.includeInTotal = includeInTotal;
+      col.isMonthlyExam = isMonthlyExam;
     }
     showToast('تم تعديل الخانة وإعادة حساب المجاميع ✓', 'success');
   } else {
-    const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1' };
+    const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1', isMonthlyExam };
     cls.columns.push(newCol);
     if (typeof ocrModalState !== 'undefined') ocrModalState.columnId = newCol.id;
     showToast(`تمت إضافة خانة "${name}" بنجاح ✓`, 'success');
@@ -3275,6 +4279,7 @@ function printGradebookSheet(stageOverride = null) {
   const multiTerm = classHasMultiTerms(cls);
   const stageFilter = !multiTerm || activeTab === 'final' || activeTab === 'all' ? 'overall' : activeTab;
   const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, activeTab);
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const secLabel = gradesSectionFilter === 'all' ? 'جميع الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
   const stageLabel = STAGE_LABELS[activeTab] || 'السجل الكامل';
@@ -3301,6 +4306,7 @@ function printGradebookSheet(stageOverride = null) {
             ${gradesSectionFilter === 'all' ? '<th>الشعبة</th>' : ''}
             ${multiTerm && activeTab === 'final' ? '<th>ف1</th><th>نصف السنة</th><th>ف2</th><th>السعي السنوي</th>' : ''}
             ${cols.map((c) => `<th>${escapeHTML(c.name)}<br/><small>(${c.maxScore})</small></th>`).join('')}
+            ${monthlyAvgMeta.active ? `<th>معدل الشهرين<br/><small>(÷2 من ${monthlyAvgMeta.monthsMax})</small></th>` : ''}
             ${multiTerm && activeTab === 'all' ? '<th>السعي</th>' : ''}
             <th>${stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع')}</th>
             <th>النتيجة</th>
@@ -3323,6 +4329,7 @@ function printGradebookSheet(stageOverride = null) {
                   ${gradesSectionFilter === 'all' ? `<td>${escapeHTML(row.sectionName)}</td>` : ''}
                   ${multiTerm && activeTab === 'final' ? `<td>${c.term1Pct ?? '-'}</td><td>${c.midyearPct ?? '-'}</td><td>${c.term2Pct ?? '-'}</td><td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   ${cols.map((col) => `<td>${formatScore(s.scores?.[col.id])}</td>`).join('')}
+                  ${monthlyAvgMeta.active ? `<td><strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong></td>` : ''}
                   ${multiTerm && activeTab === 'all' ? `<td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   <td><strong>${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</strong></td>
                   <td style="font-weight:800; color:${resClr};">${resTxt}</td>
@@ -3733,12 +4740,14 @@ function exportGradebookCSV(stageOverride = null) {
   if (!cls) return;
   const { activeTab, multiTerm, stageFilter, stageLabel } = resolveStageForExport(cls, stageOverride);
   const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, activeTab);
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const headers = [
     'ت',
     'اسم الطالب',
     'الشعبة',
     ...cols.map((c) => `${c.name} (${c.maxScore})`),
+    ...(monthlyAvgMeta.active ? [`معدل الشهرين ÷2 (${monthlyAvgMeta.monthsMax})`] : []),
     ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? ['السعي السنوي'] : []),
     stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع'),
     'النسبة %',
@@ -3754,6 +4763,7 @@ function exportGradebookCSV(stageOverride = null) {
       r.student.name,
       r.sectionName,
       ...cols.map((c) => r.student.scores?.[c.id] ?? ''),
+      ...(monthlyAvgMeta.active ? [r.calc.monthsAvg ?? ''] : []),
       ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [r.calc.saiScore ?? ''] : []),
       r.calc.finalScore ?? '',
       r.calc.percent ?? '',
@@ -3767,6 +4777,7 @@ function exportGradebookCSV(stageOverride = null) {
     'ملخص الصف',
     '',
     ...cols.map(() => ''),
+    ...(monthlyAvgMeta.active ? [''] : []),
     ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [''] : []),
     `نجاح: ${stats.pass} (${stats.passRate}%)`,
     `إعفاء: ${stats.exempt}`,
@@ -3832,11 +4843,11 @@ function openSettingsModal() {
         استيراد نسخة احتياطية
         <input type="file" accept=".json" hidden onchange="importBackupJson(event)" />
       </label>
-      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v4)</button>
+      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v5)</button>
       <button type="button" class="btn btn-danger btn-block" onclick="clearAllClassroomData()">تصفير جميع البيانات (البدء من الصفر)</button>
     </div>
     <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); margin-top:10px; font-weight:700;">
-      النسخة الحالية: <strong>v4</strong> • محرك قراءة السجلات العراقية المحسّن
+      النسخة الحالية: <strong>v5</strong> • الإدخال اليدوي السريع + محرك قراءة السجلات العراقية
     </div>
   `
   );
