@@ -1989,6 +1989,653 @@ html, body {
   color: #475569;
 }
 
+/* ==========================================================================
+   v8 Modern 12-Section Dashboard, Term 1 Studio, Grade Locking & New Modules
+   ========================================================================== */
+body.dark-mode {
+  background-color: #0b1120;
+  --bg: #0f172a;
+  --surface: #172133;
+  --surface-muted: #1e293b;
+  --surface-tint: #1b2c44;
+  --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border: #2b3950;
+  --border-strong: #3c4f6e;
+  --primary: #60a5fa;
+  --primary-hover: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --primary-text: #bfdbfe;
+  --emerald-soft: rgba(16, 185, 129, 0.16);
+  --emerald-text: #6ee7b7;
+  --gold-soft: rgba(245, 158, 11, 0.16);
+  --gold-border: rgba(251, 191, 36, 0.4);
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --danger-border: rgba(248, 113, 113, 0.4);
+}
+
+body.dark-mode .header-title {
+  color: #f8fafc;
+}
+
+body.dark-mode .input,
+body.dark-mode .select,
+body.dark-mode .textarea,
+body.dark-mode .gb-score-input {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+body.dark-mode .install-pwa-banner {
+  background: #16263d;
+  border-color: #2b4568;
+}
+
+/* Refined Executive Top Summary Card (v8 Clean Minimal) */
+.v8-hero-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 15px 16px;
+  margin-bottom: 13px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.v8-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.v8-hero-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.v8-hero-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  object-fit: cover;
+  border: 2px solid var(--primary-soft);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.v8-hero-avatar-fallback {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #1e3a5f 0%, #2c5b8c 100%);
+  color: #fef08a;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.v8-hero-school {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.v8-hero-name {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.v8-year-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  color: var(--primary-text);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.v8-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.v8-kpi-box {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.v8-kpi-val {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.v8-kpi-lbl {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Signature 12-Section Clean Launcher Grid (Inspired by User's Modern Mockup) */
+.v8-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 2px 10px;
+}
+
+.v8-section-heading h2 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.v8-section-heading span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.v8-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 720px) {
+  .v8-menu-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.v8-menu-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 70px;
+  padding: 11px 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  color: var(--text);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.v8-menu-tile:hover {
+  border-color: #93b7d8;
+  background: var(--surface-tint);
+  box-shadow: 0 6px 16px rgba(30, 58, 95, 0.08);
+  transform: translateY(-1px);
+}
+
+.v8-menu-tile:active {
+  transform: scale(0.975);
+}
+
+.v8-menu-tile.active-tile {
+  border-color: #2e6b9e;
+  background: var(--primary-soft);
+}
+
+.v8-tile-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #edf4fb;
+  color: #2c6596;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+body.dark-mode .v8-tile-icon {
+  background: rgba(59, 130, 246, 0.15);
+  color: #93c5fd;
+}
+
+.v8-tile-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.v8-tile-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.v8-tile-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.28;
+}
+
+.v8-tile-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v8-tile-badge {
+  flex-shrink: 0;
+  font-size: 0.63rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--primary-text);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quick Spotlight Action Bar for Term 1 Print & Share */
+.v8-term1-spotlight {
+  background: linear-gradient(135deg, #f0f6fc 0%, #ffffff 100%);
+  border: 1px solid #c7d9ec;
+  border-radius: 17px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+body.dark-mode .v8-term1-spotlight {
+  background: linear-gradient(135deg, #16263d 0%, #172133 100%);
+  border-color: #2b4568;
+}
+
+.v8-term1-spotlight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.v8-term1-spotlight-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.v8-term1-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+@media (min-width: 600px) {
+  .v8-term1-actions {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Module Top Breadcrumb Bar */
+.v8-module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.v8-module-head-right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.v8-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.v8-back-btn:hover {
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+.v8-module-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* Gradebook Lock Banner & Term 1 Direct Strip */
+.v8-lock-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  border-radius: 13px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.v8-lock-banner.locked {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: #92400e;
+}
+
+body.dark-mode .v8-lock-banner.locked {
+  color: #fde68a;
+}
+
+.gb-score-input[readonly] {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+/* Term 1 Share Studio Preview Canvas */
+.v8-png-preview {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  margin: 8px 0;
+  display: block;
+}
+
+/* Weekly Timetable Grid */
+.v8-timetable-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  margin-bottom: 12px;
+}
+
+.v8-timetable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+  font-size: 0.76rem;
+}
+
+.v8-timetable th,
+.v8-timetable td {
+  border: 1px solid var(--border);
+  padding: 6px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.v8-timetable th {
+  background: var(--surface-tint);
+  color: var(--primary-text);
+  font-weight: 800;
+  padding: 9px 6px;
+}
+
+.v8-timetable th.is-today {
+  background: #1e3a5f;
+  color: #ffffff;
+}
+
+.v8-tt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px dashed transparent;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 4px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.v8-tt-slot:hover {
+  background: var(--surface-tint);
+  border-color: #93b7d8;
+}
+
+.v8-tt-slot.filled {
+  background: var(--primary-soft);
+  border: 1px solid #bfd6ee;
+}
+
+.v8-tt-cls {
+  font-weight: 800;
+  font-size: 0.75rem;
+  color: var(--primary-text);
+}
+
+.v8-tt-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.v8-tt-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  opacity: 0.45;
+}
+
+/* Lesson Plan, Staff, Behavior, Archive & Settings Cards */
+.v8-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.v8-list-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-xs);
+}
+
+.v8-list-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.v8-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.v8-filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.v8-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.v8-chip.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.v8-settings-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.v8-settings-group-title {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.v8-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.v8-toggle-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* PIN Lock Screen Overlay */
+.pin-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: linear-gradient(155deg, #10253f 0%, #1e3a5f 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pin-lock-overlay[hidden] {
+  display: none !important;
+}
+
+.pin-lock-card {
+  width: 100%;
+  max-width: 340px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 24px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0 18px;
+}
+
+.pin-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+  background: transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.pin-dot.filled {
+  background: #1e3a5f;
+  border-color: #1e3a5f;
+  transform: scale(1.1);
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  direction: ltr;
+}
+
+.pin-key {
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pin-key:active {
+  background: #e2e8f0;
+  transform: scale(0.96);
+}
+
 @media print {
   @page {
     size: A4 portrait;

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,39 +23,39 @@
     <header class="app-header no-print">
       <div class="header-brand">
         <div id="header-logo" class="brand-emblem" role="button" tabindex="0" title="اضغط لوضع صورتك كأيقونة للتطبيق" aria-label="تغيير أيقونة التطبيق">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
             <path d="M9 10l2 2 4-4" />
           </svg>
         </div>
-        <div class="header-titles">
+        <div class="header-titles" onclick="switchView('home')" style="cursor:pointer;">
           <h1 id="header-app-name" class="header-title">الأستاذ عامر عبدالله</h1>
           <div id="header-app-sub" class="header-subtitle">إدارة الصفوف والدرجات • 2026 - 2027</div>
         </div>
       </div>
       <div class="header-actions">
         <button id="btn-global-search" type="button" class="icon-btn" title="بحث سريع عن طالب بالاسم" aria-label="بحث عن طالب">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
         </button>
         <button id="btn-photo-import" type="button" class="icon-btn accent-tint" title="استيراد الأسماء أو الدرجات من صور" aria-label="استيراد من صور">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
             <circle cx="12" cy="13" r="4" />
           </svg>
         </button>
-        <button id="btn-quick-print" type="button" class="icon-btn" title="طباعة سجل الدرجات" aria-label="طباعة">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-quick-print" type="button" class="icon-btn" title="طباعة ومشاركة الفصل الأول والدرجات" aria-label="طباعة ومشاركة">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 6 2 18 2 18 9" />
             <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
             <rect x="6" y="14" width="12" height="8" />
           </svg>
         </button>
-        <button id="btn-settings" type="button" class="icon-btn" title="الإعدادات والنسخ الاحتياطي" aria-label="الإعدادات">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-settings" type="button" class="icon-btn" title="الإعدادات والصلاحيات" aria-label="الإعدادات">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
@@ -63,13 +63,20 @@
       </div>
     </header>
 
-    <!-- Main Scrollable Content -->
+    <!-- Main Scrollable Content (12 Modular Sections) -->
     <main class="app-main" id="app-main">
       <section id="view-home" class="view active" aria-label="الرئيسية"></section>
+      <section id="view-students" class="view" aria-label="الطلاب"></section>
       <section id="view-classes" class="view" aria-label="الصفوف والشعب"></section>
-      <section id="view-grades" class="view" aria-label="سجل الدرجات"></section>
-      <section id="view-daily" class="view" aria-label="اليومي والغياب والسلوك"></section>
-      <section id="view-reports" class="view" aria-label="التقارير ونسب النجاح"></section>
+      <section id="view-daily" class="view" aria-label="الحضور والغياب"></section>
+      <section id="view-grades" class="view" aria-label="الدرجات والنتائج"></section>
+      <section id="view-lessons" class="view" aria-label="التحاضير"></section>
+      <section id="view-timetable" class="view" aria-label="الجدول المدرسي"></section>
+      <section id="view-staff" class="view" aria-label="الكادر التدريسي"></section>
+      <section id="view-behavior" class="view" aria-label="السلوك والانضباط"></section>
+      <section id="view-reports" class="view" aria-label="التقارير والإحصائيات"></section>
+      <section id="view-archive" class="view" aria-label="الأرشيف والسجلات"></section>
+      <section id="view-settings" class="view" aria-label="الإعدادات والصلاحيات"></section>
     </main>
 
     <!-- Dedicated Print Sheet Container (populated on print) -->
@@ -84,14 +91,14 @@
         </svg>
         <span>الرئيسية</span>
       </button>
-      <button type="button" class="nav-item" data-view="classes" id="nav-classes">
+      <button type="button" class="nav-item" data-view="students" id="nav-students">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
-        <span>الشعب</span>
+        <span>الطلاب</span>
       </button>
       <button type="button" class="nav-item" data-view="grades" id="nav-grades">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -108,18 +115,22 @@
           <path d="M9 11l3 3L22 4" />
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
-        <span>اليومي</span>
+        <span>الحضور</span>
       </button>
-      <button type="button" class="nav-item" data-view="reports" id="nav-reports">
+      <button type="button" class="nav-item" data-view="menu" id="nav-menu">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10" />
-          <line x1="12" y1="20" x2="12" y2="4" />
-          <line x1="6" y1="20" x2="6" y2="14" />
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
         </svg>
-        <span>التقارير</span>
+        <span>الأقسام</span>
       </button>
     </nav>
   </div>
+
+  <!-- Optional App PIN Lock Screen -->
+  <div id="pin-lock-overlay" class="pin-lock-overlay no-print" hidden></div>
 
   <!-- Modal Sheet -->
   <div id="modal-overlay" class="modal-overlay no-print" hidden>
@@ -141,7 +152,8 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
 
-  <script src="./ocr-import.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./ocr-import.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
+  <script src="./modules-v8.js?v=8"></script>
 </body>
 </html>

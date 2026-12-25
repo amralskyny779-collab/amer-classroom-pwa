@@ -137,11 +137,13 @@ function getDefaultState() {
       appName: 'الأستاذ عامر عبدالله',
       teacherName: 'الأستاذ عامر عبدالله',
       subject: 'اللغة العربية',
-      schoolName: 'إعدادية النخبة للبنين',
+      schoolName: 'الإعدادية المركزية للبنين',
       academicYear: '2026 - 2027',
       teacherPhone: '07816664566',
       absenceAlertLimit: 5,
-      geminiApiKey: ''
+      geminiApiKey: '',
+      darkMode: false,
+      pinCode: ''
     },
     classes: [
       {
@@ -278,7 +280,48 @@ function getDefaultState() {
         s3: { att: 'absent', prep: 'none', beh: 'fair', note: '' },
         s4: { att: 'present', prep: 'excellent', beh: 'excellent', note: '' }
       }
-    }
+    },
+    resultLocks: {},
+    lessonPlans: [
+      {
+        id: 'lp_1',
+        classId: 'cls_4sci',
+        date: today,
+        branch: 'قواعد اللغة العربية',
+        title: 'الفاعل — التعريف وصور الفاعل وعلامات الرفع',
+        objectives: 'أن يميّز الطالب الفاعل وصوره ويضبط علامات رفعه وتأنيث الفعل معه.',
+        homework: 'حل التمرين الأول والثاني في دفتر القواعد.',
+        status: 'done'
+      },
+      {
+        id: 'lp_2',
+        classId: 'cls_5sci',
+        date: today,
+        branch: 'الأدب والنصوص',
+        title: 'الشعر في العصر العباسي — السمات والروّاد',
+        objectives: 'تعرّف خصائص الشعر العباسي وحفظ الأبيات المختارة مع تحليل المعاني.',
+        homework: 'كتابة ملخص الخصائص الفنية وحفظ 5 أبيات.',
+        status: 'planned'
+      }
+    ],
+    timetable: {
+      '0_0': { classId: 'cls_4sci', sectionId: 'sec_4a', subject: 'قواعد اللغة العربية', room: 'قاعة 4' },
+      '0_2': { classId: 'cls_5sci', sectionId: 'sec_5a', subject: 'الأدب والنصوص', room: 'قاعة 7' },
+      '1_1': { classId: 'cls_4sci', sectionId: 'sec_4b', subject: 'قواعد اللغة العربية', room: 'قاعة 5' },
+      '2_0': { classId: 'cls_4sci', sectionId: 'sec_4a', subject: 'الإنشاء والإملاء', room: 'قاعة 4' },
+      '3_1': { classId: 'cls_5sci', sectionId: 'sec_5b', subject: 'قواعد اللغة العربية', room: 'قاعة 8' }
+    },
+    staff: [
+      {
+        id: 'stf_1',
+        name: 'الأستاذ عامر عبدالله',
+        role: 'مدرس المادة',
+        subject: 'اللغة العربية',
+        phone: '07816664566',
+        notes: 'الرابع العلمي / الخامس العلمي'
+      }
+    ],
+    archives: []
   };
 }
 
@@ -328,7 +371,12 @@ function loadState() {
       settings: { ...def.settings, ...(parsed.settings || {}) },
       classes,
       students,
-      dailyRecords: parsed.dailyRecords && typeof parsed.dailyRecords === 'object' ? parsed.dailyRecords : {}
+      dailyRecords: parsed.dailyRecords && typeof parsed.dailyRecords === 'object' ? parsed.dailyRecords : {},
+      resultLocks: parsed.resultLocks && typeof parsed.resultLocks === 'object' ? parsed.resultLocks : {},
+      lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : def.lessonPlans,
+      timetable: parsed.timetable && typeof parsed.timetable === 'object' ? parsed.timetable : def.timetable,
+      staff: Array.isArray(parsed.staff) ? parsed.staff : def.staff,
+      archives: Array.isArray(parsed.archives) ? parsed.archives : []
     };
   } catch {
     return getDefaultState();
@@ -761,24 +809,43 @@ function renderHeader() {
 }
 
 function switchView(viewName) {
+  if (viewName === 'menu') {
+    if (typeof openAllSectionsDrawer === 'function') openAllSectionsDrawer();
+    return;
+  }
   currentView = viewName;
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const target = document.getElementById(`view-${viewName}`);
   if (target) target.classList.add('active');
+  const primaryTabs = new Set(['home', 'students', 'grades', 'daily']);
   document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+    const isActive = primaryTabs.has(viewName)
+      ? btn.dataset.view === viewName
+      : btn.dataset.view === 'menu';
+    btn.classList.toggle('active', isActive);
   });
+  window.scrollTo({ top: 0, behavior: 'instant' });
   renderCurrentView();
 }
 
 function renderCurrentView() {
   ensureValidSelection();
   renderHeader();
-  if (currentView === 'home') renderHomeView();
+  if (typeof applyThemeFromState === 'function') applyThemeFromState();
+  if (currentView === 'home') {
+    if (typeof renderHomeViewV8 === 'function') renderHomeViewV8();
+    else renderHomeView();
+  } else if (currentView === 'students' && typeof renderStudentsViewV8 === 'function') renderStudentsViewV8();
   else if (currentView === 'classes') renderClassesView();
   else if (currentView === 'grades') renderGradesView();
   else if (currentView === 'daily') renderDailyView();
+  else if (currentView === 'lessons' && typeof renderLessonsViewV8 === 'function') renderLessonsViewV8();
+  else if (currentView === 'timetable' && typeof renderTimetableViewV8 === 'function') renderTimetableViewV8();
+  else if (currentView === 'staff' && typeof renderStaffViewV8 === 'function') renderStaffViewV8();
+  else if (currentView === 'behavior' && typeof renderBehaviorViewV8 === 'function') renderBehaviorViewV8();
   else if (currentView === 'reports') renderReportsView();
+  else if (currentView === 'archive' && typeof renderArchiveViewV8 === 'function') renderArchiveViewV8();
+  else if (currentView === 'settings' && typeof renderSettingsViewV8 === 'function') renderSettingsViewV8();
 }
 
 /* ==========================================================================
@@ -2815,13 +2882,25 @@ function renderGradesView() {
       <div class="stage-tabs" role="tablist" aria-label="الفصول الدراسية">
         ${['term1', 'midyear', 'term2', 'final', 'all']
           .map(
-            (stKey) => `
+            (stKey) => {
+              const stLocked = typeof isStageLocked === 'function' && isStageLocked(cls.id, stKey);
+              return `
           <button type="button" class="stage-tab ${gradesStageTab === stKey ? 'active' : ''}" data-stage="${stKey}" onclick="setGradesStageTab('${stKey}')">
-            ${STAGE_LABELS[stKey]}
+            ${stLocked ? '🔒 ' : ''}${STAGE_LABELS[stKey]}
           </button>
-        `
+        `;
+            }
           )
           .join('')}
+      </div>
+
+      <!-- Dedicated Term 1 Standalone Print & Share + Result Lock Bar (v8) -->
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+        <button type="button" id="btn-print-term1-only" class="btn btn-xs btn-primary" onclick="printTerm1OnlySheet('${cls.id}', '${gradesSectionFilter}')">🖨 طباعة الفصل الأول لوحده</button>
+        <button type="button" id="btn-share-term1-only" class="btn btn-xs btn-emerald" onclick="openTerm1ShareModal('${cls.id}', '${gradesSectionFilter}')">📤 مشاركة الفصل الأول</button>
+        <button type="button" id="btn-lock-stage" class="btn btn-xs ${typeof isStageLocked === 'function' && isStageLocked(cls.id, gradesStageTab) ? 'btn-gold' : 'btn-secondary'}" onclick="toggleStageResultLock('${cls.id}', '${gradesStageTab}')">
+          ${typeof isStageLocked === 'function' && isStageLocked(cls.id, gradesStageTab) ? '🔓 فتح قفل الدرجات' : '🔒 قفل واعتماد النتائج'}
+        </button>
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
@@ -2833,7 +2912,7 @@ function renderGradesView() {
         <button type="button" class="btn btn-xs btn-gold" onclick="openPhotoImportModal('grades')">📷 توزيع درجات من صور</button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="exportGradebookTotalsOnlyCSV()" title="تصدير المجموع الكلي فقط بصيغة Excel">📥 المجموع فقط</button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="openExportGradesModal()">📤 التصدير</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="printGradebookSheet()">🖨 طباعة</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="printGradebookSheet()">🖨 طباعة الكشف الحالي</button>
         <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${cls.id}')">🏆 ${cls.passPercent ?? 50}% / ${cls.exemptionPercent ?? 90}%</button>
       </div>
       ${
@@ -2857,6 +2936,15 @@ function renderGradesView() {
           : ''
       }
     </div>
+
+    ${
+      typeof isStageLocked === 'function' && isStageLocked(cls.id, gradesStageTab)
+        ? `<div class="v8-lock-banner locked">
+            <span>🔒 نتائج <strong>${escapeHTML(stageTitle)}</strong> معتمدة ومقفولة لمنع التعديل بالخطأ.</span>
+            <button type="button" class="btn btn-xs btn-secondary" onclick="toggleStageResultLock('${cls.id}', '${gradesStageTab}')">🔓 فتح القفل</button>
+          </div>`
+        : ''
+    }
 
     ${stageMissingBanner}
 
@@ -2940,6 +3028,7 @@ function renderGradesView() {
                         const val = s.scores?.[col.id];
                         const over = val !== undefined && val !== '' && Number(val) > Number(col.maxScore);
                         const isFinalExamAndExempt = getColumnStage(col) === 'final' && c.isExempt && (val === undefined || val === '' || val === null);
+                        const colLocked = typeof isStageLocked === 'function' && isStageLocked(cls.id, getColumnStage(col));
                         return `
                           <td>
                             <input
@@ -2951,6 +3040,7 @@ function renderGradesView() {
                               data-col="${cIdx}"
                               value="${val !== undefined && val !== null ? val : ''}"
                               placeholder="${isFinalExamAndExempt ? 'معفى' : '-'}"
+                              ${colLocked ? 'readonly title="الدرجات مقفولة بعد الاعتماد"' : ''}
                               oninput="handleInlineScoreInput('${s.id}', '${col.id}', this, ${col.maxScore})"
                               onkeydown="handleGradeKeyNav(event, ${rIdx}, ${cIdx})"
                             />
@@ -3139,6 +3229,13 @@ function handleInlineScoreInput(studentId, colId, inputEl, colMax) {
   const s = state.students.find((x) => x.id === studentId);
   const cls = getSelectedClass();
   if (!s || !cls) return;
+  const colObj = (cls.columns || []).find((c) => c.id === colId);
+  if (colObj && typeof isStageLocked === 'function' && isStageLocked(cls.id, getColumnStage(colObj))) {
+    const prev = s.scores?.[colId];
+    inputEl.value = prev !== undefined && prev !== null ? prev : '';
+    showToast('🔒 هذه المرحلة مقفولة بعد اعتماد النتائج — افتح القفل أولاً للتعديل', 'error');
+    return;
+  }
   if (!s.scores) s.scores = {};
 
   const raw = String(inputEl.value).trim();
@@ -4866,7 +4963,12 @@ function importBackupJson(e) {
         settings: { ...def.settings, ...(parsed.settings || {}) },
         classes: Array.isArray(parsed.classes) ? parsed.classes : [],
         students: Array.isArray(parsed.students) ? parsed.students : [],
-        dailyRecords: parsed.dailyRecords || {}
+        dailyRecords: parsed.dailyRecords || {},
+        resultLocks: parsed.resultLocks && typeof parsed.resultLocks === 'object' ? parsed.resultLocks : {},
+        lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : [],
+        timetable: parsed.timetable && typeof parsed.timetable === 'object' ? parsed.timetable : {},
+        staff: Array.isArray(parsed.staff) ? parsed.staff : [],
+        archives: Array.isArray(parsed.archives) ? parsed.archives : []
       };
       saveState();
       ensureValidSelection();
@@ -4886,7 +4988,12 @@ function clearAllClassroomData() {
     settings: { ...state.settings },
     classes: [],
     students: [],
-    dailyRecords: {}
+    dailyRecords: {},
+    resultLocks: {},
+    lessonPlans: [],
+    timetable: {},
+    staff: state.staff || [],
+    archives: state.archives || []
   };
   saveState();
   ensureValidSelection();
@@ -5081,8 +5188,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-photo-import')?.addEventListener('click', () => {
     openPhotoImportModal(currentView === 'grades' ? 'grades' : 'names');
   });
-  document.getElementById('btn-quick-print')?.addEventListener('click', () => printGradebookSheet());
-  document.getElementById('btn-settings')?.addEventListener('click', () => openSettingsModal());
+  document.getElementById('btn-quick-print')?.addEventListener('click', () => {
+    if (typeof openTerm1ShareModal === 'function') openTerm1ShareModal();
+    else printGradebookSheet();
+  });
+  document.getElementById('btn-settings')?.addEventListener('click', () => switchView('settings'));
 
   document.getElementById('modal-close')?.addEventListener('click', closeModal);
   document.getElementById('modal-overlay')?.addEventListener('click', (e) => {
@@ -5105,5 +5215,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   ensureValidSelection();
+  if (typeof applyThemeFromState === 'function') applyThemeFromState();
   renderCurrentView();
+  if (typeof maybeShowPinLockScreen === 'function') maybeShowPinLockScreen();
 });
