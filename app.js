@@ -47,27 +47,70 @@ function openWhatsApp(phone, message) {
   return true;
 }
 
+const STAGE_LABELS = {
+  term1: 'الفصل الأول',
+  midyear: 'نصف السنة',
+  term2: 'الفصل الثاني',
+  final: 'آخر السنة',
+  all: 'السجل الكامل'
+};
+
+const STAGE_SHORT_LABELS = {
+  term1: 'ف1',
+  midyear: 'نصف السنة',
+  term2: 'ف2',
+  final: 'آخر السنة'
+};
+
+function getColumnStage(col) {
+  if (col?.stage && STAGE_SHORT_LABELS[col.stage]) return col.stage;
+  const n = String(col?.name || '');
+  if (/نصف\s*السنة|نصف\s*السنه/.test(n)) return 'midyear';
+  if (/آخر\s*السنة|اخر\s*السنة|النهائي/.test(n)) return 'final';
+  if (/ف2|الفصل\s*الثاني|فصل\s*ثاني/.test(n)) return 'term2';
+  return 'term1';
+}
+
 function getDefaultColumns() {
   return [
-    { id: uid('col'), name: 'الشهر الأول', maxScore: 30, includeInTotal: true },
-    { id: uid('col'), name: 'الشهر الثاني', maxScore: 30, includeInTotal: true },
-    { id: uid('col'), name: 'التحضير اليومي', maxScore: 20, includeInTotal: true },
-    { id: uid('col'), name: 'السلوك والالتزام', maxScore: 20, includeInTotal: true }
+    // الفصل الأول
+    { id: uid('col'), name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
+    { id: uid('col'), name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
+    { id: uid('col'), name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    { id: uid('col'), name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    // نصف السنة
+    { id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
+    // الفصل الثاني (نفس تفاصيل الفصل الأول)
+    { id: uid('col'), name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
+    { id: uid('col'), name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
+    { id: uid('col'), name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    { id: uid('col'), name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    // درجة آخر السنة
+    { id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
   ];
 }
 
 function getDefaultState() {
   const today = todayISO();
   const c1Cols = [
-    { id: 'c1_m1', name: 'الشهر الأول', maxScore: 30, includeInTotal: true },
-    { id: 'c1_m2', name: 'الشهر الثاني', maxScore: 30, includeInTotal: true },
-    { id: 'c1_daily', name: 'التحضير اليومي', maxScore: 20, includeInTotal: true },
-    { id: 'c1_beh', name: 'السلوك والالتزام', maxScore: 20, includeInTotal: true }
+    { id: 'c1_m1', name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
+    { id: 'c1_m2', name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
+    { id: 'c1_daily', name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    { id: 'c1_beh', name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    { id: 'c1_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
+    { id: 'c1_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
+    { id: 'c1_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
+    { id: 'c1_t2_daily', name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    { id: 'c1_t2_beh', name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    { id: 'c1_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
   ];
   const c2Cols = [
-    { id: 'c2_m1', name: 'الشهر الأول', maxScore: 100, includeInTotal: true },
-    { id: 'c2_m2', name: 'الشهر الثاني', maxScore: 100, includeInTotal: true },
-    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true }
+    { id: 'c2_m1', name: 'الشهر الأول (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
+    { id: 'c2_m2', name: 'الشهر الثاني (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
+    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
+    { id: 'c2_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
+    { id: 'c2_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
+    { id: 'c2_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
   ];
 
   return {
@@ -88,6 +131,7 @@ function getDefaultState() {
         subject: 'اللغة العربية',
         calcMode: 'sum', // 'sum' | 'average'
         passPercent: 50,
+        exemptionPercent: 90,
         sections: [
           { id: 'sec_4a', name: 'شعبة أ' },
           { id: 'sec_4b', name: 'شعبة ب' }
@@ -100,6 +144,7 @@ function getDefaultState() {
         subject: 'اللغة العربية',
         calcMode: 'average',
         passPercent: 50,
+        exemptionPercent: 90,
         sections: [
           { id: 'sec_5a', name: 'شعبة أ' },
           { id: 'sec_5b', name: 'شعبة ب' }
@@ -117,7 +162,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 3,
         behaviorLogs: [{ id: 'bl1', date: today, type: 'positive', points: 2, note: 'مشاركة متميزة وإعراب صحيح' }],
-        scores: { c1_m1: 27, c1_m2: 29, c1_daily: 19, c1_beh: 20 },
+        scores: { c1_m1: 27, c1_m2: 29, c1_daily: 19, c1_beh: 20, c1_mid: 94, c1_t2_m1: 28, c1_t2_m2: 29, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -129,7 +174,7 @@ function getDefaultState() {
         behaviorRating: 'جيد',
         behaviorPoints: 1,
         behaviorLogs: [],
-        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 16, c1_beh: 17 },
+        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 16, c1_beh: 17, c1_mid: 78, c1_t2_m1: 23, c1_t2_m2: 24, c1_t2_daily: 17, c1_t2_beh: 18, c1_final: 82 },
         notes: ''
       },
       {
@@ -141,7 +186,7 @@ function getDefaultState() {
         behaviorRating: 'مقبول',
         behaviorPoints: -1,
         behaviorLogs: [{ id: 'bl2', date: today, type: 'negative', points: -1, note: 'عدم إحضار دفتر القواعد' }],
-        scores: { c1_m1: 11, c1_m2: 12, c1_daily: 10, c1_beh: 12 },
+        scores: { c1_m1: 11, c1_m2: 12, c1_daily: 10, c1_beh: 12, c1_mid: 42, c1_t2_m1: 12, c1_t2_m2: 13, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 44 },
         notes: 'يحتاج متابعة في القواعد'
       },
       {
@@ -153,7 +198,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 25, c1_m2: 26, c1_daily: 18, c1_beh: 19 },
+        scores: { c1_m1: 25, c1_m2: 26, c1_daily: 18, c1_beh: 19, c1_mid: 86, c1_t2_m1: 26, c1_t2_m2: 27, c1_t2_daily: 18, c1_t2_beh: 19, c1_final: 88 },
         notes: ''
       },
       {
@@ -165,7 +210,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 28, c1_m2: 27, c1_daily: 19, c1_beh: 20 },
+        scores: { c1_m1: 28, c1_m2: 27, c1_daily: 19, c1_beh: 20, c1_mid: 92, c1_t2_m1: 28, c1_t2_m2: 28, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -177,7 +222,7 @@ function getDefaultState() {
         behaviorRating: 'يحتاج متابعة',
         behaviorPoints: -2,
         behaviorLogs: [],
-        scores: { c1_m1: 10, c1_m2: 14, c1_daily: 9, c1_beh: 11 },
+        scores: { c1_m1: 10, c1_m2: 14, c1_daily: 9, c1_beh: 11, c1_mid: 45, c1_t2_m1: 11, c1_t2_m2: 12, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 46 },
         notes: ''
       },
       {
@@ -189,7 +234,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 3,
         behaviorLogs: [],
-        scores: { c2_m1: 88, c2_m2: 92, c2_mid: 90 },
+        scores: { c2_m1: 92, c2_m2: 94, c2_mid: 91, c2_t2_m1: 93, c2_t2_m2: 95 },
         notes: ''
       },
       {
@@ -201,7 +246,7 @@ function getDefaultState() {
         behaviorRating: 'جيد',
         behaviorPoints: 0,
         behaviorLogs: [],
-        scores: { c2_m1: 42, c2_m2: 46, c2_mid: 45 },
+        scores: { c2_m1: 42, c2_m2: 46, c2_mid: 45, c2_t2_m1: 44, c2_t2_m2: 48, c2_final: 47 },
         notes: ''
       }
     ],
@@ -222,11 +267,20 @@ function loadState() {
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw);
     const def = getDefaultState();
+    const classes = Array.isArray(parsed.classes) ? parsed.classes : def.classes;
+    classes.forEach((cls) => {
+      if (cls.exemptionPercent === undefined || cls.exemptionPercent === null) cls.exemptionPercent = 90;
+      if (Array.isArray(cls.columns)) {
+        cls.columns.forEach((col) => {
+          if (!col.stage) col.stage = getColumnStage(col);
+        });
+      }
+    });
     return {
       ...def,
       ...parsed,
       settings: { ...def.settings, ...(parsed.settings || {}) },
-      classes: Array.isArray(parsed.classes) ? parsed.classes : def.classes,
+      classes,
       students: Array.isArray(parsed.students) ? parsed.students : def.students,
       dailyRecords: parsed.dailyRecords && typeof parsed.dailyRecords === 'object' ? parsed.dailyRecords : {}
     };
@@ -240,9 +294,196 @@ let currentView = 'home';
 let selectedClassId = state.classes[0]?.id || '';
 let selectedSectionId = state.classes[0]?.sections?.[0]?.id || '';
 let gradesSectionFilter = selectedSectionId || 'all'; // sectionId | 'all'
+let gradesStageTab = 'term1'; // 'term1' | 'midyear' | 'term2' | 'final' | 'all'
 let selectedDailyDate = todayISO();
 let studentSearchQuery = '';
+let gradesSearchQuery = '';
+let dailySearchQuery = '';
+let homeSearchQuery = '';
+let globalSearchQuery = '';
 let reportClassFilter = 'all';
+
+function compareArabicNames(a, b) {
+  const na = normalizeSearchText(a?.name || '');
+  const nb = normalizeSearchText(b?.name || '');
+  return na.localeCompare(nb, 'ar');
+}
+
+function sortStudentsAlphabetically(classId, sectionId = 'all') {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const targetIds = new Set(
+    state.students
+      .filter((s) => s.classId === classId && (sectionId === 'all' || s.sectionId === sectionId))
+      .map((s) => s.id)
+  );
+  if (targetIds.size < 2) {
+    showToast('يحتاج الترتيب إلى طالبين على الأقل', 'default');
+    return;
+  }
+  const matched = state.students.filter((s) => targetIds.has(s.id)).sort(compareArabicNames);
+  let cursor = 0;
+  state.students = state.students.map((s) => (targetIds.has(s.id) ? matched[cursor++] : s));
+  saveState();
+  const secLabel = sectionId === 'all' ? cls.name : `${cls.name} — ${cls.sections.find((x) => x.id === sectionId)?.name || ''}`;
+  showToast(`تم ترتيب أسماء (${matched.length}) طالب أبجدياً (أ - ي) في ${secLabel} ✓`, 'success');
+  renderCurrentView();
+}
+
+function normalizeSearchText(str) {
+  const western = typeof arabicDigitsToWestern === 'function' ? arabicDigitsToWestern(str) : String(str || '');
+  return western
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function matchesStudentSearch(student, rawQuery, className = '', sectionName = '') {
+  const normQ = normalizeSearchText(rawQuery);
+  if (!normQ) return true;
+  const tokens = normQ.split(' ').filter(Boolean);
+  const haystack = normalizeSearchText(`${student?.name || ''} ${student?.guardianPhone || ''} ${className} ${sectionName}`);
+  return tokens.every((tk) => haystack.includes(tk));
+}
+
+function searchAllStudentsByQuery(rawQuery) {
+  const q = normalizeSearchText(rawQuery);
+  if (!q) return [];
+  const results = [];
+  (state.students || []).forEach((s) => {
+    const cls = state.classes.find((c) => c.id === s.classId);
+    const sec = cls?.sections?.find((sc) => sc.id === s.sectionId);
+    if (matchesStudentSearch(s, q, cls?.name || '', sec?.name || '')) {
+      results.push({ student: s, cls, sec });
+    }
+  });
+  return results;
+}
+
+function renderGlobalSearchCardsHtml(rawQuery, emptyPrompt = '') {
+  const trimmed = String(rawQuery || '').trim();
+  if (!trimmed) {
+    return emptyPrompt ? `<div class="empty-state" style="padding:18px 12px;">${emptyPrompt}</div>` : '';
+  }
+  const matches = searchAllStudentsByQuery(trimmed);
+  if (matches.length === 0) {
+    return `<div class="empty-state" style="padding:16px 12px;">لا يوجد طالب مطابق للاسم "<strong>${escapeHTML(trimmed)}</strong>" في جميع الصفوف.</div>`;
+  }
+  return `
+    <div class="search-results-meta">نتائج البحث: <strong>${matches.length}</strong> ${matches.length === 1 ? 'طالب' : matches.length === 2 ? 'طالبان' : 'طلاب'}</div>
+    ${matches
+      .slice(0, 40)
+      .map(({ student: s, cls, sec }) => {
+        const calc = cls ? calcStudentTotals(s, cls) : { status: 'pending', isExempt: false, finalScore: null, finalMax: 0 };
+        const dSt = getStudentDailyStats(s.id);
+        const sm = getStatusBadgeMeta(calc);
+        const badgeHtml =
+          calc.status === 'pending'
+            ? '<span class="badge badge-muted">بدون درجات</span>'
+            : `<span class="badge ${sm.badgeCls}">${sm.label} • ${formatScore(calc.finalScore)}/${calc.finalMax}</span>`;
+        return `
+          <div class="item-card search-result-card">
+            <div class="item-top" style="margin-bottom:4px;">
+              <div>
+                <h3 class="item-title">${escapeHTML(s.name)}</h3>
+                <div class="item-meta">
+                  <span class="badge badge-navy" style="font-size:0.66rem; padding:1px 7px;">${escapeHTML(cls?.name || '')} • ${escapeHTML(sec?.name || '')}</span>
+                  • الغياب: <strong>${dSt.absentDays}</strong> • السلوك: <strong>${escapeHTML(s.behaviorRating || 'ممتاز')}</strong>
+                </div>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-xs btn-primary" onclick="openStudentProfileModal('${s.id}')">ملف الطالب</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="jumpToStudentInGrades('${s.id}')">📊 الدرجات</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="jumpToStudentInDaily('${s.id}')">✓ اليومي</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="openQuickRenameModal('${s.id}')">✎ الاسم</button>
+              <button type="button" class="btn btn-xs btn-emerald" onclick="printStudentCard('${s.id}')">🖨 بطاقة</button>
+              ${s.guardianPhone ? `<button type="button" class="btn btn-xs btn-whatsapp" onclick="sendStudentReportWhatsApp('${s.id}')">واتساب</button>` : ''}
+            </div>
+          </div>
+        `;
+      })
+      .join('')}
+    ${matches.length > 40 ? `<div class="item-meta" style="text-align:center;">تم عرض أول 40 نتيجة — اكتب الاسم الثلاثي لتضييق البحث.</div>` : ''}
+  `;
+}
+
+function openGlobalSearchModal(initialQuery = '') {
+  globalSearchQuery = String(initialQuery || '');
+  openModal(
+    '🔍 البحث السريع باسم الطالب',
+    `
+    <div class="search-box" style="margin-bottom:10px;">
+      <span class="search-box-ico" aria-hidden="true">🔍</span>
+      <input
+        id="global-search-input"
+        type="search"
+        class="input search-box-input"
+        placeholder="اكتب اسم الطالب (أول اسم أو الثلاثي أو رقم الهاتف)..."
+        value="${escapeHTML(globalSearchQuery)}"
+        oninput="handleGlobalSearchInput(this.value)"
+        autocomplete="off"
+      />
+      <button type="button" id="global-search-clear" class="search-clear-btn" ${globalSearchQuery ? '' : 'hidden'} onclick="clearGlobalSearch()" aria-label="مسح البحث">×</button>
+    </div>
+    <div id="global-search-results">
+      ${renderGlobalSearchCardsHtml(globalSearchQuery, 'اكتب أي جزء من اسم الطالب للبحث الفوري في جميع الصفوف والشعب.')}
+    </div>
+  `
+  );
+  const inp = document.getElementById('global-search-input');
+  if (inp) {
+    inp.focus();
+    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {}
+  }
+}
+
+function handleGlobalSearchInput(val) {
+  globalSearchQuery = val;
+  const clearBtn = document.getElementById('global-search-clear');
+  if (clearBtn) clearBtn.hidden = !val.trim();
+  const resEl = document.getElementById('global-search-results');
+  if (resEl) {
+    resEl.innerHTML = renderGlobalSearchCardsHtml(val, 'اكتب أي جزء من اسم الطالب للبحث الفوري في جميع الصفوف والشعب.');
+  }
+}
+
+function clearGlobalSearch() {
+  globalSearchQuery = '';
+  const inp = document.getElementById('global-search-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  handleGlobalSearchInput('');
+}
+
+function jumpToStudentInGrades(studentId) {
+  const s = state.students.find((x) => x.id === studentId);
+  if (!s) return;
+  selectedClassId = s.classId;
+  selectedSectionId = s.sectionId;
+  gradesSectionFilter = s.sectionId;
+  gradesSearchQuery = s.name;
+  closeModal();
+  switchView('grades');
+}
+
+function jumpToStudentInDaily(studentId) {
+  const s = state.students.find((x) => x.id === studentId);
+  if (!s) return;
+  selectedClassId = s.classId;
+  selectedSectionId = s.sectionId;
+  dailySearchQuery = s.name;
+  closeModal();
+  switchView('daily');
+}
 
 function saveState() {
   try {
@@ -298,14 +539,20 @@ function getSectionStudents(classId, sectionId = 'all') {
 /* ==========================================================================
    Toast & Modal Helpers
    ========================================================================== */
+let toastHideTimer = null;
 function showToast(msg, type = 'default') {
   const container = document.getElementById('toast-container');
   if (!container) return;
+  container.innerHTML = '';
+  if (toastHideTimer) clearTimeout(toastHideTimer);
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.textContent = msg;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  toastHideTimer = setTimeout(() => {
+    el.remove();
+    toastHideTimer = null;
+  }, 2600);
 }
 
 function openModal(title, html) {
@@ -319,6 +566,178 @@ function closeModal() {
   document.getElementById('modal-body').innerHTML = '';
 }
 
+const DEFAULT_APP_ICON_SVG = `
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    <path d="M9 10l2 2 4-4" />
+  </svg>
+`;
+
+let lastAppliedIconDataUrl = null;
+let dynamicManifestBlobUrl = null;
+
+function applyCustomAppIcon() {
+  const avatar = String(state.settings?.avatarDataUrl || '').trim();
+  const logoEl = document.getElementById('header-logo');
+  if (logoEl) {
+    if (avatar) {
+      logoEl.classList.add('has-avatar');
+      logoEl.innerHTML = `<img src="${avatar}" alt="أيقونة التطبيق" class="brand-avatar-img" />`;
+    } else {
+      logoEl.classList.remove('has-avatar');
+      logoEl.innerHTML = DEFAULT_APP_ICON_SVG;
+    }
+  }
+
+  if (avatar === lastAppliedIconDataUrl) return;
+  lastAppliedIconDataUrl = avatar;
+
+  const iconHref = avatar || './icon.svg';
+  const iconType = avatar ? 'image/png' : 'image/svg+xml';
+
+  const favLink = document.querySelector('link[rel="icon"]');
+  if (favLink) {
+    favLink.href = iconHref;
+    favLink.type = iconType;
+  }
+  const appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+  if (appleLink) {
+    appleLink.href = iconHref;
+  }
+
+  const manifestLink = document.querySelector('link[rel="manifest"]');
+  if (manifestLink) {
+    if (dynamicManifestBlobUrl) {
+      try { URL.revokeObjectURL(dynamicManifestBlobUrl); } catch {}
+      dynamicManifestBlobUrl = null;
+    }
+    if (avatar) {
+      const appTitle = state.settings?.appName || 'الأستاذ عامر عبدالله';
+      const dynManifest = {
+        name: `${appTitle} — إدارة الصفوف والدرجات`,
+        short_name: appTitle,
+        description: 'تطبيق إدارة الصفوف الدراسية والدرجات والغياب والتحضير اليومي',
+        start_url: window.location.href.split('#')[0],
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        dir: 'rtl',
+        lang: 'ar',
+        background_color: '#f4f6f9',
+        theme_color: '#1e3a5f',
+        icons: [
+          { src: avatar, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: avatar, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      try {
+        const blob = new Blob([JSON.stringify(dynManifest)], { type: 'application/manifest+json' });
+        dynamicManifestBlobUrl = URL.createObjectURL(blob);
+        manifestLink.href = dynamicManifestBlobUrl;
+      } catch {}
+    } else {
+      manifestLink.href = './manifest.json';
+    }
+  }
+}
+
+function processAppIconFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ملف الصورة غير صالح'));
+      img.onload = () => {
+        try {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          // Center square crop biased slightly upward for portraits
+          const side = Math.min(img.width, img.height);
+          const sx = Math.max(0, (img.width - side) / 2);
+          const sy = Math.max(0, (img.height - side) * 0.25);
+          ctx.fillStyle = '#1e3a5f';
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/png');
+          resolve(dataUrl);
+        } catch {
+          reject(new Error('تعذر معالجة الصورة'));
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleAppIconUpload(e, reopenMode = 'settings') {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const dataUrl = await processAppIconFile(file);
+    state.settings.avatarDataUrl = dataUrl;
+    saveState();
+    applyCustomAppIcon();
+    renderCurrentView();
+    if (reopenMode === 'iconModal') openAppIconModal();
+    else if (reopenMode === 'settings') openSettingsModal();
+    showToast('تم تعيين صورتك الشخصية كأيقونة للتطبيق بنجاح ✓', 'success');
+  } catch (err) {
+    showToast(err?.message || 'تعذر تحميل الصورة', 'error');
+  }
+}
+
+function resetAppIcon(reopenMode = 'settings') {
+  state.settings.avatarDataUrl = '';
+  saveState();
+  applyCustomAppIcon();
+  renderCurrentView();
+  if (reopenMode === 'iconModal') openAppIconModal();
+  else if (reopenMode === 'settings') openSettingsModal();
+  showToast('تمت استعادة أيقونة التطبيق الافتراضية ✓', 'success');
+}
+
+function renderAppIconPickerHtml(reopenMode = 'settings') {
+  const avatar = String(state.settings?.avatarDataUrl || '').trim();
+  const inputId = reopenMode === 'iconModal' ? 'app-icon-modal-input' : 'settings-avatar-input';
+  return `
+    <div class="app-icon-picker-card">
+      <div class="app-icon-preview-box ${avatar ? 'has-avatar' : ''}">
+        ${avatar ? `<img src="${avatar}" alt="أيقونة التطبيق" class="brand-avatar-img" />` : DEFAULT_APP_ICON_SVG}
+      </div>
+      <div style="flex:1; min-width:150px;">
+        <div style="font-weight:800; font-size:0.84rem; color:var(--primary); margin-bottom:2px;">أيقونة التطبيق (صورتك الشخصية)</div>
+        <div class="item-meta" style="margin-bottom:7px;">تظهر صورتك في أعلى التطبيق وفي بطاقات الواجهة وعند التثبيت على الشاشة الرئيسية.</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <label class="btn btn-xs btn-primary" style="cursor:pointer;">
+            📷 ${avatar ? 'تغيير صورتي' : 'اختيار صورتي'}
+            <input id="${inputId}" type="file" accept="image/*" hidden onchange="handleAppIconUpload(event, '${reopenMode}')" />
+          </label>
+          ${avatar ? `<button type="button" class="btn btn-xs btn-danger" onclick="resetAppIcon('${reopenMode}')">استعادة الافتراضية</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openAppIconModal() {
+  openModal(
+    '🖼️ تخصيص أيقونة التطبيق (صورتي)',
+    `
+    ${renderAppIconPickerHtml('iconModal')}
+    <div class="info-banner" style="margin-top:10px; margin-bottom:0;">
+      💡 بعد اختيار صورتك، سيتم قصّها تلقائياً كمربع متناسق لتظهر كأيقونة للتطبيق فوراً. إذا كنت قد ثبّت التطبيق مسبقاً على شاشة الهاتف، أعد إضافته للشاشة الرئيسية لتحديث أيقونة الشاشة.
+    </div>
+  `
+  );
+}
+
 function renderHeader() {
   const s = state.settings;
   const titleEl = document.getElementById('header-app-name');
@@ -326,6 +745,7 @@ function renderHeader() {
   if (titleEl) titleEl.textContent = s.appName || 'الأستاذ عامر عبدالله';
   if (subEl) subEl.textContent = `${s.schoolName || 'إدارة الصفوف والدرجات'} • ${s.academicYear || '2026 - 2027'}`;
   document.title = `${s.appName || 'الأستاذ عامر عبدالله'} — إدارة الصفوف والدرجات`;
+  applyCustomAppIcon();
 }
 
 function switchView(viewName) {
@@ -352,12 +772,23 @@ function renderCurrentView() {
 /* ==========================================================================
    محرّك حساب المجموع النهائي ونسب النجاح والرسوب والسجل اليومي
    ========================================================================== */
-function calcStudentTotals(student, cls) {
+function getColsForStage(cls, stage) {
   const cols = cls?.columns || [];
-  const includedCols = cols.filter((c) => c.includeInTotal !== false);
-  const activeCols = includedCols.length ? includedCols : cols;
-  const passPct = Number(cls?.passPercent ?? 50);
-  const mode = cls?.calcMode || 'sum';
+  if (!stage || stage === 'all' || stage === 'overall') return cols;
+  return cols.filter((c) => getColumnStage(c) === stage);
+}
+
+function classHasMultiTerms(cls) {
+  const cols = cls?.columns || [];
+  return cols.some((c) => {
+    const st = getColumnStage(c);
+    return st === 'midyear' || st === 'term2' || st === 'final';
+  });
+}
+
+function calcColsGroupScore(student, cols, mode = 'sum') {
+  const includedCols = (cols || []).filter((c) => c.includeInTotal !== false);
+  const activeCols = includedCols.length ? includedCols : (cols || []);
 
   let enteredCount = 0;
   let sumScores = 0;
@@ -367,7 +798,7 @@ function calcStudentTotals(student, cls) {
   activeCols.forEach((col) => {
     const colMax = Math.max(1, Number(col.maxScore) || 100);
     sumMax += colMax;
-    const raw = student.scores?.[col.id];
+    const raw = student?.scores?.[col.id];
     if (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(Number(raw))) {
       const val = Number(raw);
       enteredCount++;
@@ -377,63 +808,204 @@ function calcStudentTotals(student, cls) {
   });
 
   if (enteredCount === 0 || activeCols.length === 0) {
+    return { enteredCount: 0, score: null, max: mode === 'average' ? 100 : sumMax, percent: null };
+  }
+
+  if (mode === 'average') {
+    const avgPct = pctSum / enteredCount;
+    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct) };
+  }
+  const pct = sumMax > 0 ? Math.round((sumScores / sumMax) * 100) : 0;
+  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct };
+}
+
+function getGradeLabel(percent, passPct, isExempt) {
+  if (percent === null || percent === undefined) return 'غير مكتمل';
+  if (isExempt) return 'إعفاء';
+  if (percent >= 90) return 'امتياز';
+  if (percent >= 80) return 'جيد جداً';
+  if (percent >= 70) return 'جيد';
+  if (percent >= 60) return 'متوسط';
+  if (percent >= passPct) return 'مقبول';
+  return 'راسب';
+}
+
+function getStatusBadgeMeta(calc) {
+  if (calc.isExempt) {
+    return { badgeCls: 'badge-exempt', label: '🏆 إعفاء', shortLabel: 'إعفاء', rowCls: 'gb-row-exempt' };
+  }
+  if (calc.status === 'pass') {
+    return { badgeCls: 'badge-pass', label: 'ناجح', shortLabel: 'ناجح', rowCls: 'gb-row-pass' };
+  }
+  if (calc.status === 'fail') {
+    return { badgeCls: 'badge-fail', label: 'راسب', shortLabel: 'راسب', rowCls: 'gb-row-fail' };
+  }
+  return { badgeCls: 'badge-muted', label: '—', shortLabel: '-', rowCls: '' };
+}
+
+function calcStudentTotals(student, cls, stageFilter = 'overall') {
+  const passPct = Number(cls?.passPercent ?? 50);
+  const exemptPct = Number(cls?.exemptionPercent ?? 90);
+  const mode = cls?.calcMode || 'sum';
+  const multiTerm = classHasMultiTerms(cls);
+
+  const t1 = calcColsGroupScore(student, getColsForStage(cls, 'term1'), mode);
+  const mid = calcColsGroupScore(student, getColsForStage(cls, 'midyear'), 'average');
+  const t2 = calcColsGroupScore(student, getColsForStage(cls, 'term2'), mode);
+  const fin = calcColsGroupScore(student, getColsForStage(cls, 'final'), 'average');
+
+  const saiParts = [t1.percent, mid.percent, t2.percent].filter((v) => v !== null);
+  const saiScore = saiParts.length ? Math.round(saiParts.reduce((a, b) => a + b, 0) / saiParts.length) : null;
+
+  // Stage-specific total (term1 / midyear / term2)
+  if (stageFilter === 'term1' || stageFilter === 'midyear' || stageFilter === 'term2') {
+    const stRes = stageFilter === 'term1' ? t1 : stageFilter === 'midyear' ? mid : t2;
+    if (stRes.score === null) {
+      return {
+        enteredCount: 0,
+        finalScore: null,
+        finalMax: stRes.max,
+        percent: null,
+        status: 'pending',
+        isExempt: false,
+        gradeLabel: 'غير مكتمل',
+        term1Score: t1.score,
+        term1Pct: t1.percent,
+        midyearPct: mid.percent,
+        term2Score: t2.score,
+        term2Pct: t2.percent,
+        saiScore,
+        finalExamPct: fin.percent
+      };
+    }
+    const isExempt = stRes.percent >= exemptPct;
+    const status = stRes.percent >= passPct ? 'pass' : 'fail';
     return {
-      enteredCount: 0,
-      finalScore: null,
-      finalMax: mode === 'average' ? 100 : sumMax,
-      percent: null,
-      status: 'pending',
-      gradeLabel: 'غير مكتمل'
+      enteredCount: stRes.enteredCount,
+      finalScore: stRes.score,
+      finalMax: stRes.max,
+      percent: stRes.percent,
+      status,
+      isExempt,
+      gradeLabel: getGradeLabel(stRes.percent, passPct, isExempt),
+      term1Score: t1.score,
+      term1Pct: t1.percent,
+      midyearPct: mid.percent,
+      term2Score: t2.score,
+      term2Pct: t2.percent,
+      saiScore,
+      finalExamPct: fin.percent
     };
   }
 
-  let finalScore = 0;
-  let finalMax = sumMax;
-  let percent = 0;
-
-  if (mode === 'average') {
-    finalMax = 100;
-    const avgPct = pctSum / enteredCount;
-    finalScore = +avgPct.toFixed(1);
-    percent = Math.round(avgPct);
-  } else {
-    finalScore = +sumScores.toFixed(1);
-    finalMax = sumMax;
-    percent = sumMax > 0 ? Math.round((sumScores / sumMax) * 100) : 0;
+  // Overall / Final Year / All stages
+  if (!multiTerm) {
+    const allRes = calcColsGroupScore(student, cls?.columns || [], mode);
+    if (allRes.score === null) {
+      return {
+        enteredCount: 0,
+        finalScore: null,
+        finalMax: allRes.max,
+        percent: null,
+        status: 'pending',
+        isExempt: false,
+        gradeLabel: 'غير مكتمل',
+        term1Score: t1.score,
+        term1Pct: t1.percent,
+        midyearPct: null,
+        term2Score: null,
+        term2Pct: null,
+        saiScore: allRes.percent,
+        finalExamPct: null
+      };
+    }
+    const isExempt = allRes.percent >= exemptPct;
+    const status = allRes.percent >= passPct ? 'pass' : 'fail';
+    return {
+      enteredCount: allRes.enteredCount,
+      finalScore: allRes.score,
+      finalMax: allRes.max,
+      percent: allRes.percent,
+      status,
+      isExempt,
+      gradeLabel: getGradeLabel(allRes.percent, passPct, isExempt),
+      term1Score: t1.score,
+      term1Pct: t1.percent,
+      midyearPct: null,
+      term2Score: null,
+      term2Pct: null,
+      saiScore: allRes.percent,
+      finalExamPct: null
+    };
   }
 
+  // Multi-term Iraqi formula:
+  // السعي السنوي = معدل (الفصل الأول + نصف السنة + الفصل الثاني)
+  // الإعفاء = السعي السنوي >= 90 (لا يمتحن آخر السنة وتُعتمد درجة السعي كدرجة نهائية)
+  // الدرجة النهائية = (السعي السنوي + درجة آخر السنة) ÷ 2
+  const enteredCount = t1.enteredCount + mid.enteredCount + t2.enteredCount + fin.enteredCount;
+  if (saiScore === null && fin.percent === null) {
+    return {
+      enteredCount: 0,
+      finalScore: null,
+      finalMax: 100,
+      percent: null,
+      status: 'pending',
+      isExempt: false,
+      gradeLabel: 'غير مكتمل',
+      term1Score: t1.score,
+      term1Pct: t1.percent,
+      midyearPct: mid.percent,
+      term2Score: t2.score,
+      term2Pct: t2.percent,
+      saiScore: null,
+      finalExamPct: null
+    };
+  }
+
+  const isExempt = saiScore !== null && saiScore >= exemptPct;
+  let finalScore = saiScore;
+  if (fin.percent !== null && saiScore !== null) {
+    finalScore = Math.round((saiScore + fin.percent) / 2);
+  } else if (fin.percent !== null) {
+    finalScore = fin.percent;
+  }
+  const percent = finalScore;
   const status = percent >= passPct ? 'pass' : 'fail';
-  let gradeLabel = 'راسب';
-  if (percent >= 90) gradeLabel = 'امتياز';
-  else if (percent >= 80) gradeLabel = 'جيد جداً';
-  else if (percent >= 70) gradeLabel = 'جيد';
-  else if (percent >= 60) gradeLabel = 'متوسط';
-  else if (percent >= passPct) gradeLabel = 'مقبول';
 
   return {
     enteredCount,
     finalScore,
-    finalMax,
+    finalMax: 100,
     percent,
     status,
-    gradeLabel
+    isExempt,
+    gradeLabel: getGradeLabel(percent, passPct, isExempt),
+    term1Score: t1.score,
+    term1Pct: t1.percent,
+    midyearPct: mid.percent,
+    term2Score: t2.score,
+    term2Pct: t2.percent,
+    saiScore,
+    finalExamPct: fin.percent
   };
 }
 
-function calcGroupPassStats(cls, sectionId = 'all') {
+function calcGroupPassStats(cls, sectionId = 'all', stageFilter = 'overall') {
   if (!cls) {
-    return { total: 0, graded: 0, pass: 0, fail: 0, pending: 0, passRate: 0, failRate: 0, avgScore: 0, highest: null, lowest: null, rows: [] };
+    return { total: 0, graded: 0, pass: 0, fail: 0, exempt: 0, pending: 0, passRate: 0, failRate: 0, exemptRate: 0, avgScore: 0, highest: null, lowest: null, rows: [], ranked: [], exemptRows: [] };
   }
   const list = getSectionStudents(cls.id, sectionId);
   const rows = list.map((s) => ({
     student: s,
     sectionName: cls.sections.find((sec) => sec.id === s.sectionId)?.name || '',
-    calc: calcStudentTotals(s, cls)
+    calc: calcStudentTotals(s, cls, stageFilter)
   }));
 
   let graded = 0;
   let pass = 0;
   let fail = 0;
+  let exempt = 0;
   let pending = 0;
   let scoreSum = 0;
   let highest = null;
@@ -445,6 +1017,7 @@ function calcGroupPassStats(cls, sectionId = 'all') {
     } else {
       graded++;
       scoreSum += r.calc.finalScore;
+      if (r.calc.isExempt) exempt++;
       if (r.calc.status === 'pass') pass++;
       else fail++;
       if (highest === null || r.calc.finalScore > highest) highest = r.calc.finalScore;
@@ -454,25 +1027,31 @@ function calcGroupPassStats(cls, sectionId = 'all') {
 
   const passRate = graded > 0 ? Math.round((pass / graded) * 100) : 0;
   const failRate = graded > 0 ? Math.round((fail / graded) * 100) : 0;
+  const exemptRate = graded > 0 ? Math.round((exempt / graded) * 100) : 0;
   const avgScore = graded > 0 ? +(scoreSum / graded).toFixed(1) : 0;
 
   const ranked = [...rows]
     .filter((r) => r.calc.status !== 'pending')
     .sort((a, b) => (b.calc.finalScore || 0) - (a.calc.finalScore || 0));
 
+  const exemptRows = ranked.filter((r) => r.calc.isExempt);
+
   return {
     total: list.length,
     graded,
     pass,
     fail,
+    exempt,
     pending,
     passRate,
     failRate,
+    exemptRate,
     avgScore,
     highest,
     lowest,
     rows,
-    ranked
+    ranked,
+    exemptRows
   };
 }
 
@@ -548,12 +1127,17 @@ function renderHomeView() {
   const overallPassRate = allGraded > 0 ? Math.round((allPass / allGraded) * 100) : 0;
   const todayAtt = getTodayAbsenceSummary();
 
+  const avatar = String(state.settings?.avatarDataUrl || '').trim();
+
   el.innerHTML = `
     <div class="hero-card">
       <div class="hero-top">
-        <div>
-          <div class="hero-kicker">${escapeHTML(state.settings.schoolName)} • ${escapeHTML(state.settings.subject)}</div>
-          <h2 class="hero-title">سجل ${escapeHTML(state.settings.teacherName)}</h2>
+        <div style="display:flex; align-items:center; gap:10px;">
+          ${avatar ? `<img src="${avatar}" alt="صورة الأستاذ" class="hero-avatar-img" onclick="openAppIconModal()" title="تغيير الصورة" />` : ''}
+          <div>
+            <div class="hero-kicker">${escapeHTML(state.settings.schoolName)} • ${escapeHTML(state.settings.subject)}</div>
+            <h2 class="hero-title">سجل ${escapeHTML(state.settings.teacherName)}</h2>
+          </div>
         </div>
         <span class="badge" style="background:rgba(255,255,255,0.16); color:#fde68a;">${escapeHTML(state.settings.academicYear)}</span>
       </div>
@@ -573,19 +1157,38 @@ function renderHomeView() {
       </div>
     </div>
 
+    <div class="home-search-wrap">
+      <div class="search-box">
+        <span class="search-box-ico" aria-hidden="true">🔍</span>
+        <input
+          id="home-search-input"
+          type="search"
+          class="input search-box-input"
+          placeholder="ابحث بكتابة اسم الطالب في كل الصفوف والشعب..."
+          value="${escapeHTML(homeSearchQuery)}"
+          oninput="handleHomeSearchInput(this.value)"
+          autocomplete="off"
+        />
+        <button type="button" id="home-search-clear" class="search-clear-btn" ${homeSearchQuery.trim() ? '' : 'hidden'} onclick="clearHomeSearch()" aria-label="مسح البحث">×</button>
+      </div>
+      <div id="home-search-results" class="home-search-results">
+        ${homeSearchQuery.trim() ? renderGlobalSearchCardsHtml(homeSearchQuery) : ''}
+      </div>
+    </div>
+
     <div class="quick-grid">
       <button type="button" class="quick-tile" onclick="openPhotoImportModal('names')">
         <div class="quick-tile-ico gold">📷</div>
         <div>
           <div class="quick-tile-title">استيراد أسماء</div>
-          <div class="quick-tile-sub">من صورة أو نص</div>
+          <div class="quick-tile-sub">من عدة صور أو نص</div>
         </div>
       </button>
       <button type="button" class="quick-tile" onclick="openPhotoImportModal('grades')">
         <div class="quick-tile-ico">📊</div>
         <div>
           <div class="quick-tile-title">توزيع درجات</div>
-          <div class="quick-tile-sub">من صورة للسجل</div>
+          <div class="quick-tile-sub">من عدة صور للسجل</div>
         </div>
       </button>
       <button type="button" class="quick-tile" onclick="switchView('daily')">
@@ -618,10 +1221,11 @@ function renderHomeView() {
                 <div class="item-top">
                   <div>
                     <h3 class="item-title">${escapeHTML(cls.name)}</h3>
-                    <div class="item-meta">${escapeHTML(cls.subject || state.settings.subject)} • ${cls.sections.length} شعبة • ${st.total} طالب</div>
+                    <div class="item-meta">${escapeHTML(cls.subject || state.settings.subject)} • ${cls.sections.length} شعبة • ${st.total} طالب • ${(cls.columns || []).length} خانات</div>
                   </div>
-                  <div style="display:flex; gap:5px;">
+                  <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
                     <span class="badge badge-pass">نجاح ${st.passRate}%</span>
+                    ${st.exempt > 0 ? `<span class="badge badge-exempt">🏆 إعفاء ${st.exempt}</span>` : ''}
                     <span class="badge badge-fail">رسوب ${st.failRate}%</span>
                   </div>
                 </div>
@@ -631,7 +1235,7 @@ function renderHomeView() {
                 </div>
                 <div class="ratio-legend">
                   <span style="color:var(--emerald-text);">✓ ناجح: ${st.pass}</span>
-                  <span style="color:var(--text-muted);">المتوسط: ${formatScore(st.avgScore)}</span>
+                  <span style="color:var(--gold);">🏆 إعفاء: ${st.exempt}</span>
                   <span style="color:var(--danger);">✗ راسب: ${st.fail}</span>
                 </div>
                 <div class="section-pills">
@@ -642,6 +1246,7 @@ function renderHomeView() {
                     })
                     .join('')}
                   <button type="button" class="btn btn-xs btn-secondary" onclick="openSectionModal('${cls.id}')">+ شعبة</button>
+                  <button type="button" class="btn btn-xs btn-secondary" onclick="openManageColumnsModal('${cls.id}')">+ خانات</button>
                 </div>
               </div>
             `)
@@ -650,23 +1255,129 @@ function renderHomeView() {
   `;
 }
 
+function handleHomeSearchInput(val) {
+  homeSearchQuery = val;
+  const clearBtn = document.getElementById('home-search-clear');
+  if (clearBtn) clearBtn.hidden = !val.trim();
+  const resEl = document.getElementById('home-search-results');
+  if (resEl) {
+    resEl.innerHTML = val.trim() ? renderGlobalSearchCardsHtml(val) : '';
+  }
+}
+
+function clearHomeSearch() {
+  homeSearchQuery = '';
+  const inp = document.getElementById('home-search-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  handleHomeSearchInput('');
+}
+
 function jumpToSectionGrades(classId, sectionId) {
   selectedClassId = classId;
   selectedSectionId = sectionId;
   gradesSectionFilter = sectionId;
+  gradesSearchQuery = '';
   switchView('grades');
 }
 
 /* ==========================================================================
    2. الصفوف والشعب والطلاب (Classes & Sections View)
    ========================================================================== */
+function renderClassesStudentsListHtml(cls, sec, query) {
+  const secStudents = cls && sec ? getSectionStudents(cls.id, sec.id) : [];
+  const trimmed = String(query || '').trim();
+  const filtered = trimmed ? secStudents.filter((s) => matchesStudentSearch(s, trimmed)) : secStudents;
+
+  if (secStudents.length === 0) {
+    return '<div class="empty-state">لا يوجد طلاب في هذه الشعبة بعد.<br/><div style="display:flex; justify-content:center; gap:8px; margin-top:10px;"><button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal(\'names\')">📷 استيراد الأسماء من صور</button><button type="button" class="btn btn-sm btn-primary" onclick="openStudentModal()">+ إضافة طالب يدوياً</button></div></div>';
+  }
+  if (filtered.length === 0) {
+    return `
+      <div class="empty-state">
+        لا يوجد طالب مطابق لـ "<strong>${escapeHTML(trimmed)}</strong>" في ${escapeHTML(cls.name)} — ${escapeHTML(sec.name)}.
+        <div style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-primary" onclick="openGlobalSearchModal('${escapeHTML(trimmed)}')">🔍 ابحث في كل الصفوف والشعب</button>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="clearClassesSearch()">عرض كل طلاب الشعبة</button>
+        </div>
+      </div>
+    `;
+  }
+
+  const metaLine = trimmed
+    ? `<div class="search-results-meta">عرض <strong>${filtered.length}</strong> من <strong>${secStudents.length}</strong> طالب</div>`
+    : '';
+
+  return (
+    metaLine +
+    filtered
+      .map((s, idx) => {
+        const calc = calcStudentTotals(s, cls);
+        const dSt = getStudentDailyStats(s.id);
+        const absAlert = dSt.absentDays >= (state.settings.absenceAlertLimit || 5);
+        const sm = getStatusBadgeMeta(calc);
+        const badgeHtml =
+          calc.status === 'pending'
+            ? '<span class="badge badge-muted">بدون درجات</span>'
+            : `<span class="badge ${sm.badgeCls}">${sm.label} • ${formatScore(calc.finalScore)}/${calc.finalMax}</span>`;
+
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <div>
+                <h3 class="item-title">${idx + 1}. ${escapeHTML(s.name)}</h3>
+                <div class="item-meta">
+                  السلوك: <strong>${escapeHTML(s.behaviorRating || 'ممتاز')}</strong> (${s.behaviorPoints >= 0 ? `+${s.behaviorPoints || 0}` : s.behaviorPoints}) •
+                  الغياب: <strong style="color:${absAlert ? 'var(--danger)' : 'inherit'}">${dSt.absentDays} يوم</strong>
+                  ${s.guardianPhone ? ` • ${escapeHTML(s.guardianPhone)}` : ''}
+                </div>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-xs btn-primary" onclick="openStudentProfileModal('${s.id}')">ملف الطالب</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="openQuickRenameModal('${s.id}')">✎ تعديل الاسم</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="printStudentCard('${s.id}')">🖨 بطاقة</button>
+              <button type="button" class="btn btn-xs btn-whatsapp" onclick="sendStudentReportWhatsApp('${s.id}')">واتساب</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="openStudentModal('${s.id}')">تعديل</button>
+              <button type="button" class="btn btn-xs btn-danger" onclick="deleteStudent('${s.id}')">حذف</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('')
+  );
+}
+
+function handleClassesSearchInput(val) {
+  studentSearchQuery = val;
+  const clearBtn = document.getElementById('classes-search-clear');
+  if (clearBtn) clearBtn.hidden = !val.trim();
+  const listEl = document.getElementById('classes-students-list');
+  const cls = getSelectedClass();
+  const sec = getSelectedSection();
+  if (listEl && cls && sec) {
+    listEl.innerHTML = renderClassesStudentsListHtml(cls, sec, val);
+  }
+}
+
+function clearClassesSearch() {
+  studentSearchQuery = '';
+  const inp = document.getElementById('classes-search-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  handleClassesSearchInput('');
+}
+
 function renderClassesView() {
   const el = document.getElementById('view-classes');
   const cls = getSelectedClass();
   const sec = getSelectedSection();
   const secStudents = cls && sec ? getSectionStudents(cls.id, sec.id) : [];
-  const q = studentSearchQuery.trim().toLowerCase();
-  const filtered = q ? secStudents.filter((s) => s.name.toLowerCase().includes(q) || (s.guardianPhone || '').includes(q)) : secStudents;
 
   el.innerHTML = `
     <div class="section-header" style="margin-top:0;">
@@ -686,7 +1397,7 @@ function renderClassesView() {
                   <div class="item-top">
                     <div style="cursor:pointer;" onclick="selectClassAndFirstSection('${c.id}')">
                       <h3 class="item-title">${escapeHTML(c.name)}</h3>
-                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${c.calcMode === 'average' ? 'نظام المعدل' : 'نظام المجموع'} (النجاح ${c.passPercent ?? 50}%)</div>
+                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${c.calcMode === 'average' ? 'نظام المعدل' : 'نظام المجموع'} (النجاح ${c.passPercent ?? 50}% • الإعفاء ${c.exemptionPercent ?? 90}%)</div>
                     </div>
                     <div style="display:flex; gap:5px;">
                       <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${c.id}')">تعديل</button>
@@ -714,58 +1425,34 @@ function renderClassesView() {
         ? `
       <div class="section-header">
         <h2 class="section-title">طلاب ${escapeHTML(cls.name)} — ${escapeHTML(sec.name)} (${secStudents.length})</h2>
-        <div style="display:flex; gap:5px;">
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-secondary" onclick="sortStudentsAlphabetically('${cls.id}', '${sec.id}')" title="ترتيب أسماء طلاب الشعبة حسب الحروف الأبجدية أ - ي">🔤 ترتيب أبجدي</button>
           <button type="button" class="btn btn-xs btn-secondary" onclick="openSectionModal('${cls.id}', '${sec.id}')">تعديل الشعبة</button>
           ${cls.sections.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" onclick="deleteSection('${cls.id}', '${sec.id}')">حذف الشعبة</button>` : ''}
         </div>
       </div>
 
-      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
-        <input type="search" class="input" style="flex:1; min-width:160px;" placeholder="ابحث باسم الطالب..." value="${escapeHTML(studentSearchQuery)}" oninput="studentSearchQuery=this.value; renderClassesView()" />
-        <button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal('names')">📷 استيراد من صورة</button>
+      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">
+        <div class="search-box" style="flex:1; min-width:170px;">
+          <span class="search-box-ico" aria-hidden="true">🔍</span>
+          <input
+            id="classes-search-input"
+            type="search"
+            class="input search-box-input"
+            placeholder="ابحث بكتابة اسم الطالب..."
+            value="${escapeHTML(studentSearchQuery)}"
+            oninput="handleClassesSearchInput(this.value)"
+            autocomplete="off"
+          />
+          <button type="button" id="classes-search-clear" class="search-clear-btn" ${studentSearchQuery.trim() ? '' : 'hidden'} onclick="clearClassesSearch()" aria-label="مسح البحث">×</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal('names')">📷 استيراد من صور</button>
         <button type="button" class="btn btn-sm btn-primary" onclick="openStudentModal()">+ طالب</button>
       </div>
 
-      ${
-        filtered.length === 0
-          ? '<div class="empty-state">لا يوجد طلاب في هذه الشعبة بعد.<br/><div style="display:flex; justify-content:center; gap:8px; margin-top:10px;"><button type="button" class="btn btn-sm btn-gold" onclick="openPhotoImportModal(\'names\')">📷 استيراد الأسماء من صورة</button><button type="button" class="btn btn-sm btn-primary" onclick="openStudentModal()">+ إضافة طالب يدوياً</button></div></div>'
-          : filtered
-              .map((s, idx) => {
-                const calc = calcStudentTotals(s, cls);
-                const dSt = getStudentDailyStats(s.id);
-                const absAlert = dSt.absentDays >= (state.settings.absenceAlertLimit || 5);
-                const badgeHtml =
-                  calc.status === 'pass'
-                    ? `<span class="badge badge-pass">ناجح • ${formatScore(calc.finalScore)}/${calc.finalMax}</span>`
-                    : calc.status === 'fail'
-                      ? `<span class="badge badge-fail">راسب • ${formatScore(calc.finalScore)}/${calc.finalMax}</span>`
-                      : '<span class="badge badge-muted">بدون درجات</span>';
-
-                return `
-                  <div class="item-card">
-                    <div class="item-top">
-                      <div>
-                        <h3 class="item-title">${idx + 1}. ${escapeHTML(s.name)}</h3>
-                        <div class="item-meta">
-                          السلوك: <strong>${escapeHTML(s.behaviorRating || 'ممتاز')}</strong> (${s.behaviorPoints >= 0 ? `+${s.behaviorPoints || 0}` : s.behaviorPoints}) •
-                          الغياب: <strong style="color:${absAlert ? 'var(--danger)' : 'inherit'}">${dSt.absentDays} يوم</strong>
-                          ${s.guardianPhone ? ` • ${escapeHTML(s.guardianPhone)}` : ''}
-                        </div>
-                      </div>
-                      ${badgeHtml}
-                    </div>
-                    <div class="item-actions">
-                      <button type="button" class="btn btn-xs btn-primary" onclick="openStudentProfileModal('${s.id}')">ملف الطالب</button>
-                      <button type="button" class="btn btn-xs btn-secondary" onclick="printStudentCard('${s.id}')">🖨 طباعة بطاقة</button>
-                      <button type="button" class="btn btn-xs btn-whatsapp" onclick="sendStudentReportWhatsApp('${s.id}')">واتساب</button>
-                      <button type="button" class="btn btn-xs btn-secondary" onclick="openStudentModal('${s.id}')">تعديل</button>
-                      <button type="button" class="btn btn-xs btn-danger" onclick="deleteStudent('${s.id}')">حذف</button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')
-      }
+      <div id="classes-students-list">
+        ${renderClassesStudentsListHtml(cls, sec, studentSearchQuery)}
+      </div>
     `
         : ''
     }
@@ -784,6 +1471,42 @@ function selectClassAndSection(classId, sectionId) {
   selectedClassId = classId;
   selectedSectionId = sectionId;
   gradesSectionFilter = sectionId;
+  renderCurrentView();
+}
+
+function openQuickRenameModal(studentId) {
+  const s = state.students.find((x) => x.id === studentId);
+  if (!s) return;
+  openModal(
+    '✎ تعديل اسم الطالب',
+    `
+    <form onsubmit="saveQuickRenameForm(event, '${s.id}')">
+      <div class="form-group">
+        <label class="form-label">الاسم الكامل للطالب</label>
+        <input id="quick-rename-input" required name="name" class="input" value="${escapeHTML(s.name)}" placeholder="اكتب اسم الطالب الثلاثي..." />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">✓ حفظ الاسم الجديد</button>
+    </form>
+    <button type="button" class="btn btn-sm btn-secondary btn-block" style="margin-top:8px;" onclick="openStudentModal('${s.id}')">تعديل باقي البيانات (الشعبة / الهاتف / السلوك)</button>
+  `
+  );
+  const inp = document.getElementById('quick-rename-input');
+  if (inp) {
+    inp.focus();
+    inp.select();
+  }
+}
+
+function saveQuickRenameForm(e, studentId) {
+  e.preventDefault();
+  const s = state.students.find((x) => x.id === studentId);
+  if (!s) return;
+  const newName = String(new FormData(e.target).get('name') || '').trim();
+  if (!newName) return;
+  s.name = newName;
+  saveState();
+  closeModal();
+  showToast(`تم تعديل اسم الطالب إلى "${newName}" ✓`, 'success');
   renderCurrentView();
 }
 
@@ -811,17 +1534,21 @@ function openClassModal(classId = null) {
       `
           : ''
       }
+      <div class="form-group">
+        <label class="form-label">طريقة حساب مجموع الفصل الواحد</label>
+        <select name="calcMode" class="select">
+          <option value="sum" ${(!cls || cls.calcMode === 'sum') ? 'selected' : ''}>مجموع الخانات (مثلاً 30+30+20+20 = 100)</option>
+          <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات (من 100%)</option>
+        </select>
+      </div>
       <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">طريقة حساب المجموع النهائي</label>
-          <select name="calcMode" class="select">
-            <option value="sum" ${(!cls || cls.calcMode === 'sum') ? 'selected' : ''}>مجموع الخانات (مثلاً 30+30+20+20 = 100)</option>
-            <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات (من 100%)</option>
-          </select>
-        </div>
         <div class="form-group">
           <label class="form-label">نسبة النجاح (%)</label>
           <input required type="number" min="1" max="100" name="passPercent" class="input" value="${cls?.passPercent ?? 50}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">درجة الإعفاء 🏆 (%)</label>
+          <input required type="number" min="50" max="100" name="exemptionPercent" class="input" value="${cls?.exemptionPercent ?? 90}" />
         </div>
       </div>
       <button type="submit" class="btn btn-primary btn-block">${cls ? 'حفظ التعديلات' : 'إضافة الصف الدراسي'}</button>
@@ -837,6 +1564,7 @@ function saveClassForm(e, classId = '') {
   const subject = String(fd.get('subject') || '').trim() || state.settings.subject;
   const calcMode = fd.get('calcMode') === 'average' ? 'average' : 'sum';
   const passPercent = Math.min(100, Math.max(1, Number(fd.get('passPercent')) || 50));
+  const exemptionPercent = Math.min(100, Math.max(passPercent, Number(fd.get('exemptionPercent')) || 90));
   if (!name) return;
 
   if (classId) {
@@ -846,6 +1574,7 @@ function saveClassForm(e, classId = '') {
       cls.subject = subject;
       cls.calcMode = calcMode;
       cls.passPercent = passPercent;
+      cls.exemptionPercent = exemptionPercent;
     }
     showToast('تم تحديث إعدادات الصف ✓', 'success');
   } else {
@@ -860,6 +1589,7 @@ function saveClassForm(e, classId = '') {
       subject,
       calcMode,
       passPercent,
+      exemptionPercent,
       sections,
       columns: getDefaultColumns()
     };
@@ -867,7 +1597,7 @@ function saveClassForm(e, classId = '') {
     selectedClassId = newCls.id;
     selectedSectionId = sections[0].id;
     gradesSectionFilter = sections[0].id;
-    showToast(`تمت إضافة الصف (${name}) مع ${sections.length} شعبة ✓`, 'success');
+    showToast(`تمت إضافة الصف (${name}) مع ${sections.length} شعبة ونظام الفصول الكامل ✓`, 'success');
   }
   saveState();
   closeModal();
@@ -1046,6 +1776,89 @@ function deleteStudent(studentId) {
 /* ==========================================================================
    3. سجل الدرجات القابل للتعديل وإضافة الخانات (Gradebook View)
    ========================================================================== */
+function getActiveStageFilter(cls) {
+  if (!classHasMultiTerms(cls)) return 'overall';
+  if (gradesStageTab === 'final' || gradesStageTab === 'all') return 'overall';
+  return gradesStageTab;
+}
+
+function mirrorTerm1ToTerm2(classId, stayInManager = false) {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const t1Cols = getColsForStage(cls, 'term1');
+  if (!t1Cols.length) {
+    showToast('لا توجد خانات في الفصل الأول لنسخها', 'error');
+    return;
+  }
+  const existingT2Names = new Set(getColsForStage(cls, 'term2').map((c) => normalizeSearchText(c.name)));
+  let added = 0;
+  t1Cols.forEach((col) => {
+    const baseName = col.name.replace(/\s*\(?\s*(ف1|الفصل الأول)\s*\)?\s*$/g, '').trim() || col.name;
+    const newName = `${baseName} (ف2)`;
+    if (!existingT2Names.has(normalizeSearchText(newName))) {
+      cls.columns.push({
+        id: uid('col'),
+        name: newName,
+        maxScore: col.maxScore,
+        includeInTotal: col.includeInTotal !== false,
+        stage: 'term2'
+      });
+      existingT2Names.add(normalizeSearchText(newName));
+      added++;
+    }
+  });
+  saveState();
+  if (added === 0) {
+    showToast('تفاصيل الفصل الثاني مطابقة للفصل الأول بالفعل ✓', 'default');
+  } else {
+    showToast(`تم نسخ (${added}) خانة من الفصل الأول إلى الفصل الثاني بنجاح ✓`, 'success');
+  }
+  if (stayInManager) {
+    renderCurrentView();
+    openManageColumnsModal(classId);
+  } else {
+    gradesStageTab = 'term2';
+    renderCurrentView();
+  }
+}
+
+function setupFullIraqiTerms(classId, stayInManager = false) {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  let added = 0;
+  if (getColsForStage(cls, 'midyear').length === 0) {
+    cls.columns.push({ id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' });
+    added++;
+  }
+  if (getColsForStage(cls, 'term2').length === 0) {
+    const t1Cols = getColsForStage(cls, 'term1');
+    t1Cols.forEach((col) => {
+      const baseName = col.name.replace(/\s*\(?\s*(ف1|الفصل الأول)\s*\)?\s*$/g, '').trim() || col.name;
+      cls.columns.push({
+        id: uid('col'),
+        name: `${baseName} (ف2)`,
+        maxScore: col.maxScore,
+        includeInTotal: col.includeInTotal !== false,
+        stage: 'term2'
+      });
+      added++;
+    });
+  }
+  if (getColsForStage(cls, 'final').length === 0) {
+    cls.columns.push({ id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' });
+    added++;
+  }
+  saveState();
+  showToast(added > 0 ? `تم تفعيل نظام الفصول الكامل وإضافة (${added}) خانة ✓` : 'نظام الفصول الكامل مفعّل مسبقاً ✓', 'success');
+  renderCurrentView();
+  if (stayInManager) openManageColumnsModal(classId);
+}
+
+function setGradesStageTab(stage) {
+  gradesStageTab = stage;
+  renderGradesView();
+}
+
 function renderGradesView() {
   const el = document.getElementById('view-grades');
   const cls = getSelectedClass();
@@ -1054,10 +1867,37 @@ function renderGradesView() {
     return;
   }
 
-  const cols = cls.columns || [];
-  const stats = calcGroupPassStats(cls, gradesSectionFilter);
-  const classAllStats = calcGroupPassStats(cls, 'all');
+  const allCols = cls.columns || [];
+  const multiTerm = classHasMultiTerms(cls);
+  const stageFilter = getActiveStageFilter(cls);
+  const visibleCols = gradesStageTab === 'all' ? allCols : getColsForStage(cls, gradesStageTab);
+  const showFinalSummaryCols = multiTerm && (gradesStageTab === 'final' || gradesStageTab === 'all');
+
+  const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
+  const classAllStats = calcGroupPassStats(cls, 'all', stageFilter);
   const secLabel = gradesSectionFilter === 'all' ? 'كل الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
+  const stageTitle = STAGE_LABELS[gradesStageTab] || 'السجل';
+  const totalLabel =
+    gradesStageTab === 'final' || gradesStageTab === 'all'
+      ? (multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع'))
+      : gradesStageTab === 'midyear'
+        ? 'نصف السنة'
+        : `${cls.calcMode === 'average' ? 'معدل' : 'مجموع'} ${STAGE_SHORT_LABELS[gradesStageTab] || ''}`;
+
+  const stageMissingBanner =
+    gradesStageTab === 'term2' && visibleCols.length === 0
+      ? `<div class="warn-banner" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span>لا توجد خانات في <strong>الفصل الثاني</strong> بعد.</span>
+          <button type="button" class="btn btn-xs btn-primary" onclick="mirrorTerm1ToTerm2('${cls.id}')">📋 نسخ تفاصيل الفصل الأول إلى الفصل الثاني</button>
+        </div>`
+      : (gradesStageTab === 'midyear' || gradesStageTab === 'final') && visibleCols.length === 0
+        ? `<div class="warn-banner" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>لم تتم إضافة خانة <strong>${STAGE_LABELS[gradesStageTab]}</strong> بعد.</span>
+            <button type="button" class="btn btn-xs btn-primary" onclick="setupFullIraqiTerms('${cls.id}')">⚡ إضافة نظام الفصول الكامل تلقائياً</button>
+          </div>`
+        : '';
+
+  const totalTableCols = 1 + (showFinalSummaryCols && gradesStageTab === 'final' ? 4 : 0) + visibleCols.length + (showFinalSummaryCols && gradesStageTab === 'all' ? 1 : 0) + 3;
 
   el.innerHTML = `
     <div class="selector-bar">
@@ -1076,30 +1916,79 @@ function renderGradesView() {
           </select>
         </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:9px;">
-        <button type="button" class="btn btn-xs btn-primary" onclick="openColumnModal('${cls.id}')">+ إضافة خانة</button>
-        <button type="button" class="btn btn-xs btn-gold" onclick="openPhotoImportModal('grades')">📷 توزيع درجات من صورة</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${cls.id}')">⚙ ${cls.calcMode === 'average' ? 'المعدل' : 'المجموع'} (${cls.passPercent ?? 50}%)</button>
-        <button type="button" class="btn btn-xs btn-emerald" onclick="printGradebookSheet()">🖨 طباعة السجل</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="exportGradebookCSV()">📥 Excel</button>
+
+      <!-- Iraqi Academic Stage Tabs -->
+      <div class="stage-tabs" role="tablist" aria-label="الفصول الدراسية">
+        ${['term1', 'midyear', 'term2', 'final', 'all']
+          .map(
+            (stKey) => `
+          <button type="button" class="stage-tab ${gradesStageTab === stKey ? 'active' : ''}" data-stage="${stKey}" onclick="setGradesStageTab('${stKey}')">
+            ${STAGE_LABELS[stKey]}
+          </button>
+        `
+          )
+          .join('')}
       </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+        <button type="button" class="btn btn-xs btn-primary" onclick="openColumnModal('${cls.id}')">+ إضافة خانة</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openManageColumnsModal('${cls.id}')">📋 إدارة الخانات (${allCols.length})</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="sortStudentsAlphabetically('${cls.id}', '${gradesSectionFilter}')" title="ترتيب أسماء الطلاب أبجدياً أ - ي">🔤 ترتيب أبجدي</button>
+        <button type="button" class="btn btn-xs btn-gold" onclick="openPhotoImportModal('grades')">📷 توزيع درجات من صور</button>
+        <button type="button" class="btn btn-xs btn-emerald" onclick="exportGradebookTotalsOnlyCSV()" title="تصدير المجموع الكلي فقط بصيغة Excel">📥 المجموع فقط</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openExportGradesModal()">📤 خيارات التصدير</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="printGradebookSheet()">🖨 طباعة</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${cls.id}')">⚙ ${cls.passPercent ?? 50}% / 🏆${cls.exemptionPercent ?? 90}%</button>
+      </div>
+      ${
+        stats.rows.length > 0
+          ? `
+        <div class="search-box" style="margin-top:9px;">
+          <span class="search-box-ico" aria-hidden="true">🔍</span>
+          <input
+            id="grades-search-input"
+            type="search"
+            class="input search-box-input"
+            placeholder="ابحث بكتابة اسم الطالب داخل سجل الدرجات..."
+            value="${escapeHTML(gradesSearchQuery)}"
+            oninput="handleGradesSearchInput(this.value)"
+            autocomplete="off"
+          />
+          <button type="button" id="grades-search-clear" class="search-clear-btn" ${gradesSearchQuery.trim() ? '' : 'hidden'} onclick="clearGradesSearch()" aria-label="مسح البحث">×</button>
+        </div>
+        <div id="grades-search-meta" class="search-results-meta" ${gradesSearchQuery.trim() ? '' : 'hidden'}></div>
+      `
+          : ''
+      }
     </div>
 
-    <!-- Live Pass / Fail Panel -->
+    ${stageMissingBanner}
+
+    <!-- Live Pass / Exemption / Fail Panel -->
     <div id="gb-pass-panel" class="pass-panel">
-      ${renderPassPanelInnerHtml(stats, `${cls.name} — ${secLabel}`, classAllStats, gradesSectionFilter !== 'all')}
+      ${renderPassPanelInnerHtml(stats, `${cls.name} — ${secLabel} (${stageTitle})`, classAllStats, gradesSectionFilter !== 'all', cls.exemptionPercent ?? 90)}
     </div>
 
     ${
       stats.rows.length === 0
-        ? `<div class="empty-state">لا يوجد طلاب في ${escapeHTML(cls.name)} (${escapeHTML(secLabel)}).<br/><button type="button" class="btn btn-sm btn-gold" style="margin-top:8px;" onclick="openPhotoImportModal('names')">📷 استيراد أسماء من صورة</button></div>`
+        ? `<div class="empty-state">لا يوجد طلاب في ${escapeHTML(cls.name)} (${escapeHTML(secLabel)}).<br/><button type="button" class="btn btn-sm btn-gold" style="margin-top:8px;" onclick="openPhotoImportModal('names')">📷 استيراد أسماء من صور</button></div>`
         : `
       <div class="gradebook-wrap">
         <table class="gb-table" id="gradebook-table">
           <thead>
             <tr>
               <th class="gb-sticky">اسم الطالب (${stats.rows.length})</th>
-              ${cols
+              ${
+                showFinalSummaryCols && gradesStageTab === 'final'
+                  ? `
+                <th>ف1<br/><span class="gb-col-max">من 100</span></th>
+                <th>نصف السنة<br/><span class="gb-col-max">من 100</span></th>
+                <th>ف2<br/><span class="gb-col-max">من 100</span></th>
+                <th>السعي السنوي<br/><span class="gb-col-max">إعفاء ≥ ${cls.exemptionPercent ?? 90}</span></th>
+              `
+                  : ''
+              }
+              ${visibleCols
                 .map(
                   (col) => `
                 <th>
@@ -1107,13 +1996,17 @@ function renderGradesView() {
                     <button type="button" class="gb-col-edit-btn" title="اضغط لتعديل أو حذف أو تحريك الخانة" onclick="openColumnModal('${cls.id}', '${col.id}')">
                       ${escapeHTML(col.name)} ✎
                     </button>
-                    <span class="gb-col-max">من ${col.maxScore}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
+                    <span class="gb-col-max">من ${col.maxScore}${gradesStageTab === 'all' ? ` • ${STAGE_SHORT_LABELS[getColumnStage(col)] || ''}` : ''}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
                   </div>
                 </th>
               `
                 )
                 .join('')}
-              <th>${cls.calcMode === 'average' ? 'المعدل' : 'المجموع'}</th>
+              <th class="gb-add-col-th">
+                <button type="button" class="gb-add-col-btn" title="إضافة خانة درجات جديدة" onclick="openColumnModal('${cls.id}')">+ خانة</button>
+              </th>
+              ${showFinalSummaryCols && gradesStageTab === 'all' ? '<th>السعي<br/><span class="gb-col-max">السنوي</span></th>' : ''}
+              <th>${totalLabel}</th>
               <th>النتيجة</th>
             </tr>
           </thead>
@@ -1122,21 +2015,34 @@ function renderGradesView() {
               .map((row, rIdx) => {
                 const s = row.student;
                 const c = row.calc;
-                const rowCls = c.status === 'pass' ? 'gb-row-pass' : c.status === 'fail' ? 'gb-row-fail' : '';
-                const badgeCls = c.status === 'pass' ? 'badge-pass' : c.status === 'fail' ? 'badge-fail' : 'badge-muted';
-                const statusLabel = c.status === 'pass' ? 'ناجح' : c.status === 'fail' ? 'راسب' : '—';
+                const sm = getStatusBadgeMeta(c);
+                const visible = matchesStudentSearch(s, gradesSearchQuery, cls.name, row.sectionName);
                 return `
-                  <tr id="gb-row-${s.id}" class="${rowCls}">
+                  <tr id="gb-row-${s.id}" data-student-id="${s.id}" data-sec-name="${escapeHTML(row.sectionName)}" class="${sm.rowCls}" ${visible ? '' : 'hidden'}>
                     <td class="gb-sticky">
-                      <div class="gb-stu-name" onclick="openStudentProfileModal('${s.id}')">
-                        <span class="gb-stu-num">${rIdx + 1}</span>
-                        <span>${escapeHTML(s.name)}${gradesSectionFilter === 'all' ? ` <small style="color:var(--text-muted); font-weight:600;">(${escapeHTML(row.sectionName)})</small>` : ''}</span>
+                      <div class="gb-stu-cell">
+                        <div class="gb-stu-name" onclick="openStudentProfileModal('${s.id}')">
+                          <span class="gb-stu-num">${rIdx + 1}</span>
+                          <span>${escapeHTML(s.name)}${gradesSectionFilter === 'all' ? ` <small style="color:var(--text-muted); font-weight:600;">(${escapeHTML(row.sectionName)})</small>` : ''}</span>
+                        </div>
+                        <button type="button" class="gb-rename-btn" title="تعديل اسم الطالب" onclick="event.stopPropagation(); openQuickRenameModal('${s.id}')">✎</button>
                       </div>
                     </td>
-                    ${cols
+                    ${
+                      showFinalSummaryCols && gradesStageTab === 'final'
+                        ? `
+                      <td class="gb-calc-cell">${c.term1Pct !== null ? c.term1Pct : '-'}</td>
+                      <td class="gb-calc-cell">${c.midyearPct !== null ? c.midyearPct : '-'}</td>
+                      <td class="gb-calc-cell">${c.term2Pct !== null ? c.term2Pct : '-'}</td>
+                      <td id="gb-sai-${s.id}" class="gb-calc-cell ${c.isExempt ? 'gb-sai-exempt' : ''}"><strong>${c.saiScore !== null ? c.saiScore : '-'}</strong></td>
+                    `
+                        : ''
+                    }
+                    ${visibleCols
                       .map((col, cIdx) => {
                         const val = s.scores?.[col.id];
                         const over = val !== undefined && val !== '' && Number(val) > Number(col.maxScore);
+                        const isFinalExamAndExempt = getColumnStage(col) === 'final' && c.isExempt && (val === undefined || val === '' || val === null);
                         return `
                           <td>
                             <input
@@ -1147,7 +2053,7 @@ function renderGradesView() {
                               data-row="${rIdx}"
                               data-col="${cIdx}"
                               value="${val !== undefined && val !== null ? val : ''}"
-                              placeholder="-"
+                              placeholder="${isFinalExamAndExempt ? 'معفى' : '-'}"
                               oninput="handleInlineScoreInput('${s.id}', '${col.id}', this, ${col.maxScore})"
                               onkeydown="handleGradeKeyNav(event, ${rIdx}, ${cIdx})"
                             />
@@ -1155,38 +2061,98 @@ function renderGradesView() {
                         `;
                       })
                       .join('')}
+                    <td class="gb-add-col-td">·</td>
+                    ${showFinalSummaryCols && gradesStageTab === 'all' ? `<td id="gb-sai-${s.id}" class="gb-calc-cell ${c.isExempt ? 'gb-sai-exempt' : ''}"><strong>${c.saiScore !== null ? c.saiScore : '-'}</strong></td>` : ''}
                     <td id="gb-tot-${s.id}" class="gb-total-cell">${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</td>
-                    <td id="gb-res-${s.id}"><span class="badge ${badgeCls}">${statusLabel}${c.percent !== null ? ` ${c.percent}%` : ''}</span></td>
+                    <td id="gb-res-${s.id}"><span class="badge ${sm.badgeCls}">${sm.label}${c.percent !== null ? ` ${c.percent}%` : ''}</span></td>
                   </tr>
                 `;
               })
               .join('')}
+            <tr id="gb-search-empty" hidden>
+              <td colspan="${totalTableCols}" style="padding:18px 10px; color:var(--text-muted); font-weight:700;">
+                لا يوجد طالب مطابق في هذا السجل —
+                <button type="button" class="btn btn-xs btn-primary" onclick="openGlobalSearchModal(gradesSearchQuery)">بحث في كل الصفوف</button>
+                <button type="button" class="btn btn-xs btn-secondary" onclick="clearGradesSearch()">عرض الكل</button>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
       <div class="item-meta" style="text-align:center;">
-        💡 اضغط على عنوان أي خانة لتعديلها أو حذفها أو نقلها، واضغط <strong>Enter</strong> للانتقال السريع للطالب التالي.
+        💡 اضغط <strong>✎</strong> بجانب اسم الطالب لتعديل اسمه فوراً، أو تنقّل بين <strong>الفصل الأول / نصف السنة / الفصل الثاني / آخر السنة</strong>، واضغط <strong>Enter</strong> للانتقال للطالب التالي.
       </div>
     `
     }
   `;
+
+  if (gradesSearchQuery.trim() && stats.rows.length > 0) {
+    applyGradesSearchFilterDom();
+  }
 }
 
-function renderPassPanelInnerHtml(stats, titleLabel, classAllStats = null, showClassNote = false) {
+function applyGradesSearchFilterDom() {
+  const cls = getSelectedClass();
+  const q = gradesSearchQuery.trim();
+  const clearBtn = document.getElementById('grades-search-clear');
+  if (clearBtn) clearBtn.hidden = !q;
+
+  const rows = Array.from(document.querySelectorAll('#gradebook-table tbody tr[data-student-id]'));
+  let shown = 0;
+  rows.forEach((tr) => {
+    const stu = state.students.find((s) => s.id === tr.dataset.studentId);
+    const secName = tr.dataset.secName || '';
+    const ok = !q || matchesStudentSearch(stu, q, cls?.name || '', secName);
+    tr.hidden = !ok;
+    if (ok) shown++;
+  });
+
+  const emptyRow = document.getElementById('gb-search-empty');
+  if (emptyRow) emptyRow.hidden = !(q && shown === 0);
+
+  const metaEl = document.getElementById('grades-search-meta');
+  if (metaEl) {
+    metaEl.hidden = !q;
+    if (q) {
+      metaEl.innerHTML = `عرض <strong>${shown}</strong> من <strong>${rows.length}</strong> طالب`;
+    }
+  }
+}
+
+function handleGradesSearchInput(val) {
+  gradesSearchQuery = val;
+  applyGradesSearchFilterDom();
+}
+
+function clearGradesSearch() {
+  gradesSearchQuery = '';
+  const inp = document.getElementById('grades-search-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  applyGradesSearchFilterDom();
+}
+
+function renderPassPanelInnerHtml(stats, titleLabel, classAllStats = null, showClassNote = false, exemptThreshold = 90) {
   const classSummaryLine =
     showClassNote && classAllStats
-      ? `<div class="item-meta" style="margin-top:6px; padding-top:5px; border-top:1px dashed var(--border);">إجمالي الصف بالكامل (كل الشعب): نجاح <strong style="color:var(--emerald-text);">${classAllStats.passRate}% (${classAllStats.pass})</strong> • رسوب <strong style="color:var(--danger);">${classAllStats.failRate}% (${classAllStats.fail})</strong></div>`
+      ? `<div class="item-meta" style="margin-top:6px; padding-top:5px; border-top:1px dashed var(--border);">إجمالي الصف بالكامل: نجاح <strong style="color:var(--emerald-text);">${classAllStats.passRate}% (${classAllStats.pass})</strong> • إعفاء 🏆 <strong style="color:var(--gold);">${classAllStats.exempt}</strong> • رسوب <strong style="color:var(--danger);">${classAllStats.failRate}% (${classAllStats.fail})</strong></div>`
       : '';
 
   return `
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; gap:6px; flex-wrap:wrap;">
       <strong style="font-size:0.8rem; color:var(--primary);">إحصائية ${escapeHTML(titleLabel)}</strong>
-      <span class="item-meta">المتوسط: <strong>${formatScore(stats.avgScore)}</strong></span>
+      <span class="item-meta">المتوسط: <strong>${formatScore(stats.avgScore)}</strong> • الإعفاء ≥ ${exemptThreshold}</span>
     </div>
-    <div class="pass-metrics">
+    <div class="pass-metrics pass-metrics-5">
       <div class="pass-metric">
         <div class="pass-metric-lbl">ناجح</div>
         <div class="pass-metric-val" style="color:var(--emerald-text);">${stats.pass}</div>
+      </div>
+      <div class="pass-metric pass-metric-exempt">
+        <div class="pass-metric-lbl">🏆 إعفاء</div>
+        <div class="pass-metric-val" style="color:var(--gold);">${stats.exempt}</div>
       </div>
       <div class="pass-metric">
         <div class="pass-metric-lbl">راسب</div>
@@ -1229,28 +2195,33 @@ function handleInlineScoreInput(studentId, colId, inputEl, colMax) {
   saveState();
 
   // Live DOM update without losing focus!
-  const c = calcStudentTotals(s, cls);
+  const stageFilter = getActiveStageFilter(cls);
+  const c = calcStudentTotals(s, cls, stageFilter);
+  const sm = getStatusBadgeMeta(c);
   const rowEl = document.getElementById(`gb-row-${s.id}`);
+  const saiEl = document.getElementById(`gb-sai-${s.id}`);
   const totEl = document.getElementById(`gb-tot-${s.id}`);
   const resEl = document.getElementById(`gb-res-${s.id}`);
   if (rowEl) {
-    rowEl.classList.remove('gb-row-pass', 'gb-row-fail');
-    if (c.status === 'pass') rowEl.classList.add('gb-row-pass');
-    else if (c.status === 'fail') rowEl.classList.add('gb-row-fail');
+    rowEl.classList.remove('gb-row-pass', 'gb-row-fail', 'gb-row-exempt');
+    if (sm.rowCls) rowEl.classList.add(sm.rowCls);
+  }
+  if (saiEl) {
+    saiEl.innerHTML = `<strong>${c.saiScore !== null ? c.saiScore : '-'}</strong>`;
+    saiEl.classList.toggle('gb-sai-exempt', Boolean(c.isExempt));
   }
   if (totEl) totEl.textContent = c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-';
   if (resEl) {
-    const badgeCls = c.status === 'pass' ? 'badge-pass' : c.status === 'fail' ? 'badge-fail' : 'badge-muted';
-    const label = c.status === 'pass' ? 'ناجح' : c.status === 'fail' ? 'راسب' : '—';
-    resEl.innerHTML = `<span class="badge ${badgeCls}">${label}${c.percent !== null ? ` ${c.percent}%` : ''}</span>`;
+    resEl.innerHTML = `<span class="badge ${sm.badgeCls}">${sm.label}${c.percent !== null ? ` ${c.percent}%` : ''}</span>`;
   }
 
   const panelEl = document.getElementById('gb-pass-panel');
   if (panelEl) {
-    const stats = calcGroupPassStats(cls, gradesSectionFilter);
-    const allStats = calcGroupPassStats(cls, 'all');
+    const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
+    const allStats = calcGroupPassStats(cls, 'all', stageFilter);
     const secLabel = gradesSectionFilter === 'all' ? 'كل الشعب' : (cls.sections.find((sec) => sec.id === gradesSectionFilter)?.name || '');
-    panelEl.innerHTML = renderPassPanelInnerHtml(stats, `${cls.name} — ${secLabel}`, allStats, gradesSectionFilter !== 'all');
+    const stageTitle = STAGE_LABELS[gradesStageTab] || 'السجل';
+    panelEl.innerHTML = renderPassPanelInnerHtml(stats, `${cls.name} — ${secLabel} (${stageTitle})`, allStats, gradesSectionFilter !== 'all', cls.exemptionPercent ?? 90);
   }
 }
 
@@ -1266,23 +2237,72 @@ function handleGradeKeyNav(e, rowIdx, colIdx) {
   }
 }
 
+const GRADE_COLUMN_PRESETS = [
+  { name: 'الشهر الأول (ف1)', max: 30, stage: 'term1' },
+  { name: 'الشهر الثاني (ف1)', max: 30, stage: 'term1' },
+  { name: 'امتحان يومي', max: 10, stage: 'term1' },
+  { name: 'الشفهي', max: 10, stage: 'term1' },
+  { name: 'الواجبات', max: 10, stage: 'term1' },
+  { name: 'التحضير اليومي', max: 20, stage: 'term1' },
+  { name: 'نصف السنة', max: 100, stage: 'midyear' },
+  { name: 'الشهر الأول (ف2)', max: 30, stage: 'term2' },
+  { name: 'الشهر الثاني (ف2)', max: 30, stage: 'term2' },
+  { name: 'درجة آخر السنة', max: 100, stage: 'final' }
+];
+
+function fillColumnPreset(name, max, stage = '') {
+  const nEl = document.getElementById('col-name-input');
+  const mEl = document.getElementById('col-max-input');
+  const sEl = document.getElementById('col-stage-select');
+  if (nEl) nEl.value = name;
+  if (mEl) mEl.value = max;
+  if (sEl && stage) sEl.value = stage;
+  nEl?.focus();
+}
+
 function openColumnModal(classId, colId = null) {
   const cls = state.classes.find((c) => c.id === classId);
   if (!cls) return;
   const colIdx = colId ? cls.columns.findIndex((x) => x.id === colId) : -1;
   const col = colIdx !== -1 ? cls.columns[colIdx] : null;
+  const defaultStage = col ? getColumnStage(col) : (gradesStageTab !== 'all' ? gradesStageTab : 'term1');
 
   openModal(
-    col ? `تعديل خانة: ${col.name}` : `إضافة خانة جديدة إلى ${cls.name}`,
+    col ? `تعديل خانة: ${col.name}` : `إضافة خانة درجات جديدة — ${cls.name}`,
     `
+    ${
+      !col
+        ? `
+      <div class="form-group">
+        <label class="form-label">خانات جاهزة (اضغط للتعبئة السريعة):</label>
+        <div class="col-preset-chips">
+          ${GRADE_COLUMN_PRESETS.map(
+            (p) => `<button type="button" class="col-preset-chip" onclick="fillColumnPreset('${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}')">${escapeHTML(p.name)} (${p.max})</button>`
+          ).join('')}
+        </div>
+      </div>
+    `
+        : ''
+    }
     <form onsubmit="saveColumnForm(event, '${cls.id}', '${col?.id || ''}')">
       <div class="form-group">
         <label class="form-label">اسم الخانة</label>
-        <input required name="name" class="input" placeholder="مثال: امتحان يومي / الشفهي / نصف السنة / الواجبات" value="${escapeHTML(col?.name || '')}" />
+        <input id="col-name-input" required name="name" class="input" placeholder="مثال: امتحان يومي / الشفهي / نصف السنة / درجة آخر السنة" value="${escapeHTML(col?.name || '')}" />
       </div>
-      <div class="form-group">
-        <label class="form-label">الدرجة العظمى للخانة</label>
-        <input required type="number" min="1" max="1000" name="maxScore" class="input" value="${col ? col.maxScore : 10}" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">الدرجة العظمى</label>
+          <input id="col-max-input" required type="number" min="1" max="1000" name="maxScore" class="input" value="${col ? col.maxScore : 10}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">الفصل / المرحلة</label>
+          <select id="col-stage-select" name="stage" class="select">
+            <option value="term1" ${defaultStage === 'term1' ? 'selected' : ''}>الفصل الأول</option>
+            <option value="midyear" ${defaultStage === 'midyear' ? 'selected' : ''}>نصف السنة</option>
+            <option value="term2" ${defaultStage === 'term2' ? 'selected' : ''}>الفصل الثاني</option>
+            <option value="final" ${defaultStage === 'final' ? 'selected' : ''}>آخر السنة</option>
+          </select>
+        </div>
       </div>
       <div class="form-group" style="display:flex; align-items:center; gap:8px;">
         <input type="checkbox" id="chk-col-incl" name="includeInTotal" ${!col || col.includeInTotal !== false ? 'checked' : ''} />
@@ -1299,10 +2319,177 @@ function openColumnModal(classId, colId = null) {
         <button type="button" class="btn btn-sm btn-danger" onclick="deleteColumn('${cls.id}', '${col.id}')">حذف الخانة</button>
       </div>
     `
-        : ''
+        : `
+      <button type="button" class="btn btn-sm btn-secondary btn-block" style="margin-top:8px;" onclick="openManageColumnsModal('${cls.id}')">
+        📋 فتح إدارة جميع الخانات والفصول
+      </button>
+    `
     }
   `
   );
+}
+
+function openManageColumnsModal(classId) {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const cols = cls.columns || [];
+  const defaultStage = gradesStageTab !== 'all' ? gradesStageTab : 'term1';
+
+  openModal(
+    `📋 إدارة خانات الدرجات والفصول — ${cls.name}`,
+    `
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+      <button type="button" class="btn btn-xs btn-primary" onclick="mirrorTerm1ToTerm2('${cls.id}', true)">📋 نسخ تفاصيل ف1 → ف2</button>
+      <button type="button" class="btn btn-xs btn-gold" onclick="setupFullIraqiTerms('${cls.id}', true)">⚡ تفعيل نظام الفصول الكامل</button>
+    </div>
+
+    <div class="ocr-quick-col-box" style="margin-bottom:12px;">
+      <strong style="display:block; font-size:0.8rem; color:var(--primary); margin-bottom:6px;">⚡ إضافة فورية بضغطة واحدة:</strong>
+      <div class="col-preset-chips" style="margin-bottom:10px;">
+        ${GRADE_COLUMN_PRESETS.map(
+          (p) => `<button type="button" class="col-preset-chip" onclick="quickAddPresetColumn('${cls.id}', '${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}')">+ ${escapeHTML(p.name)} (${p.max})</button>`
+        ).join('')}
+      </div>
+      <form onsubmit="quickAddColumnFromManager(event, '${cls.id}')">
+        <div class="form-row" style="margin-bottom:7px;">
+          <div>
+            <label class="form-label">اسم خانة مخصصة</label>
+            <input required name="name" class="input" style="height:35px; font-size:0.8rem;" placeholder="مثال: امتحان الشهر الثالث" />
+          </div>
+          <div>
+            <label class="form-label">الدرجة العظمى</label>
+            <input required type="number" min="1" max="1000" name="maxScore" class="input" style="height:35px; font-size:0.8rem;" value="10" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:7px;">
+          <label class="form-label">الفصل / المرحلة</label>
+          <select name="stage" class="select" style="height:35px; font-size:0.8rem;">
+            <option value="term1" ${defaultStage === 'term1' ? 'selected' : ''}>الفصل الأول</option>
+            <option value="midyear" ${defaultStage === 'midyear' ? 'selected' : ''}>نصف السنة</option>
+            <option value="term2" ${defaultStage === 'term2' ? 'selected' : ''}>الفصل الثاني</option>
+            <option value="final" ${defaultStage === 'final' ? 'selected' : ''}>آخر السنة</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.77rem; font-weight:700; cursor:pointer;">
+            <input type="checkbox" name="includeInTotal" checked />
+            تدخل بالمجموع النهائي
+          </label>
+          <button type="submit" class="btn btn-sm btn-emerald">+ إضافة الخانة الآن</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="section-header" style="margin:6px 0;">
+      <strong style="font-size:0.82rem; color:var(--primary);">الخانات الموجودة في السجل (${cols.length})</strong>
+    </div>
+    <div id="col-mgr-list" style="margin-bottom:12px;">
+      ${cols
+        .map((col, idx) => {
+          const st = getColumnStage(col);
+          return `
+            <div class="col-mgr-row">
+              <div style="flex:1; min-width:130px;">
+                <div style="font-weight:800; font-size:0.82rem; color:var(--text);">
+                  <span class="gb-stu-num">${idx + 1}.</span> ${escapeHTML(col.name)}
+                  <span class="badge badge-navy" style="margin-right:3px;">من ${col.maxScore}</span>
+                  <span class="badge badge-gold" style="margin-right:3px;">${STAGE_SHORT_LABELS[st] || 'ف1'}</span>
+                </div>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.71rem; color:var(--text-muted); margin-top:3px; cursor:pointer;">
+                  <input type="checkbox" ${col.includeInTotal !== false ? 'checked' : ''} onchange="toggleColumnInTotal('${cls.id}', '${col.id}', this.checked)" />
+                  تدخل بالمجموع النهائي
+                </label>
+              </div>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <button type="button" class="btn btn-xs btn-secondary" title="تحريك للأعلى/يمين" onclick="moveColumnInManager('${cls.id}', '${col.id}', -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                <button type="button" class="btn btn-xs btn-secondary" title="تحريك للأسفل/يسار" onclick="moveColumnInManager('${cls.id}', '${col.id}', 1)" ${idx === cols.length - 1 ? 'disabled' : ''}>↓</button>
+                <button type="button" class="btn btn-xs btn-secondary" title="تعديل" onclick="openColumnModal('${cls.id}', '${col.id}')">✎</button>
+                <button type="button" class="btn btn-xs btn-danger" title="حذف" onclick="deleteColumnInManager('${cls.id}', '${col.id}')" ${cols.length <= 1 ? 'disabled' : ''}>×</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+    <button type="button" class="btn btn-primary btn-block" onclick="closeModal()">✓ حفظ وإغلاق</button>
+  `
+  );
+}
+
+function quickAddPresetColumn(classId, name, maxScore, stage = 'term1') {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const newCol = { id: uid('col'), name, maxScore: Math.max(1, Number(maxScore) || 10), includeInTotal: true, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1' };
+  cls.columns.push(newCol);
+  if (typeof ocrModalState !== 'undefined') ocrModalState.columnId = newCol.id;
+  saveState();
+  renderCurrentView();
+  openManageColumnsModal(classId);
+  showToast(`تمت إضافة خانة "${name}" (من ${newCol.maxScore}) ✓`, 'success');
+}
+
+function quickAddColumnFromManager(e, classId) {
+  e.preventDefault();
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const fd = new FormData(e.target);
+  const name = String(fd.get('name') || '').trim();
+  const maxScore = Math.max(1, Number(fd.get('maxScore')) || 10);
+  const stage = String(fd.get('stage') || 'term1');
+  const includeInTotal = Boolean(fd.get('includeInTotal'));
+  if (!name) return;
+
+  const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1' };
+  cls.columns.push(newCol);
+  if (typeof ocrModalState !== 'undefined') ocrModalState.columnId = newCol.id;
+  saveState();
+  renderCurrentView();
+  openManageColumnsModal(classId);
+  showToast(`تمت إضافة خانة "${name}" (من ${maxScore}) ✓`, 'success');
+}
+
+function toggleColumnInTotal(classId, colId, checked) {
+  const cls = state.classes.find((c) => c.id === classId);
+  const col = cls?.columns?.find((c) => c.id === colId);
+  if (!col) return;
+  col.includeInTotal = Boolean(checked);
+  saveState();
+  renderCurrentView();
+  openManageColumnsModal(classId);
+}
+
+function moveColumnInManager(classId, colId, dir) {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  const idx = cls.columns.findIndex((c) => c.id === colId);
+  const next = idx + dir;
+  if (idx === -1 || next < 0 || next >= cls.columns.length) return;
+  const [item] = cls.columns.splice(idx, 1);
+  cls.columns.splice(next, 0, item);
+  saveState();
+  renderCurrentView();
+  openManageColumnsModal(classId);
+}
+
+function deleteColumnInManager(classId, colId) {
+  const cls = state.classes.find((c) => c.id === classId);
+  if (!cls) return;
+  if (cls.columns.length <= 1) {
+    showToast('يجب بقاء خانة واحدة على الأقل في السجل', 'error');
+    return;
+  }
+  const col = cls.columns.find((c) => c.id === colId);
+  if (!confirm(`حذف خانة "${col?.name}" وجميع الدرجات المسجّلة فيها؟`)) return;
+  cls.columns = cls.columns.filter((c) => c.id !== colId);
+  state.students
+    .filter((s) => s.classId === classId)
+    .forEach((s) => {
+      if (s.scores) delete s.scores[colId];
+    });
+  saveState();
+  renderCurrentView();
+  openManageColumnsModal(classId);
+  showToast('تم حذف الخانة');
 }
 
 function saveColumnForm(e, classId, colId = '') {
@@ -1312,6 +2499,7 @@ function saveColumnForm(e, classId, colId = '') {
   const fd = new FormData(e.target);
   const name = String(fd.get('name') || '').trim();
   const maxScore = Math.max(1, Number(fd.get('maxScore')) || 10);
+  const stage = String(fd.get('stage') || (gradesStageTab !== 'all' ? gradesStageTab : 'term1'));
   const includeInTotal = Boolean(fd.get('includeInTotal'));
   if (!name) return;
 
@@ -1320,11 +2508,12 @@ function saveColumnForm(e, classId, colId = '') {
     if (col) {
       col.name = name;
       col.maxScore = maxScore;
+      col.stage = STAGE_SHORT_LABELS[stage] ? stage : 'term1';
       col.includeInTotal = includeInTotal;
     }
     showToast('تم تعديل الخانة وإعادة حساب المجاميع ✓', 'success');
   } else {
-    const newCol = { id: uid('col'), name, maxScore, includeInTotal };
+    const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1' };
     cls.columns.push(newCol);
     if (typeof ocrModalState !== 'undefined') ocrModalState.columnId = newCol.id;
     showToast(`تمت إضافة خانة "${name}" بنجاح ✓`, 'success');
@@ -1462,10 +2651,31 @@ function renderDailyView() {
         <input type="date" class="input" style="max-width:155px; height:34px;" value="${selectedDailyDate}" onchange="selectedDailyDate=this.value; renderDailyView()" />
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button type="button" class="btn btn-xs btn-emerald" onclick="bulkMarkDaily('att', 'present', 'تم تحضير جميع طلاب الشعبة ✓')">✓ تحضير الكل</button>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="sortStudentsAlphabetically('${cls.id}', '${sec.id}')">🔤 ترتيب أبجدي</button>
           <button type="button" class="btn btn-xs btn-gold" onclick="openSyncDailyToGradeModal()">⚡ ترحيل للدرجات</button>
           <button type="button" class="btn btn-xs btn-secondary" onclick="printDailyAttendanceSheet()">🖨 طباعة الكشف</button>
         </div>
       </div>
+      ${
+        students.length > 0
+          ? `
+        <div class="search-box" style="margin-top:9px;">
+          <span class="search-box-ico" aria-hidden="true">🔍</span>
+          <input
+            id="daily-search-input"
+            type="search"
+            class="input search-box-input"
+            placeholder="ابحث بكتابة اسم الطالب في الغياب والتحضير..."
+            value="${escapeHTML(dailySearchQuery)}"
+            oninput="handleDailySearchInput(this.value)"
+            autocomplete="off"
+          />
+          <button type="button" id="daily-search-clear" class="search-clear-btn" ${dailySearchQuery.trim() ? '' : 'hidden'} onclick="clearDailySearch()" aria-label="مسح البحث">×</button>
+        </div>
+        <div id="daily-search-meta" class="search-results-meta" ${dailySearchQuery.trim() ? '' : 'hidden'}></div>
+      `
+          : ''
+      }
     </div>
 
     <div class="info-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -1476,61 +2686,123 @@ function renderDailyView() {
     ${
       students.length === 0
         ? '<div class="empty-state">لا يوجد طلاب في هذه الشعبة بعد.</div>'
-        : students
-            .map((s, idx) => {
-              const rec = getDailyRec(selectedDailyDate, cls.id, sec.id, s.id);
-              const dSt = getStudentDailyStats(s.id);
-              const absWarn = dSt.absentDays >= (state.settings.absenceAlertLimit || 5);
-              return `
-                <div class="item-card">
-                  <div class="item-top" style="margin-bottom:4px;">
-                    <div>
-                      <h3 class="item-title">${idx + 1}. ${escapeHTML(s.name)}</h3>
-                      <div class="item-meta">
-                        إجمالي الغياب: <strong style="color:${absWarn ? 'var(--danger)' : 'inherit'}">${dSt.absentDays} يوم${absWarn ? ' ⚠️' : ''}</strong> •
-                        نقاط السلوك: <strong style="color:${(s.behaviorPoints || 0) >= 0 ? 'var(--emerald-text)' : 'var(--danger)'}">${(s.behaviorPoints || 0) >= 0 ? `+${s.behaviorPoints || 0}` : s.behaviorPoints}</strong>
-                      </div>
-                    </div>
-                    <div style="display:flex; gap:4px;">
-                      <button type="button" class="btn btn-xs btn-secondary" onclick="openBehaviorLogModal('${s.id}')">± سلوك</button>
-                      ${rec.att === 'absent' ? `<button type="button" class="btn btn-xs btn-whatsapp" onclick="sendAbsenceWhatsApp('${s.id}')">تنبيه غياب</button>` : ''}
+        : `
+      <div id="daily-students-list">
+        ${students
+          .map((s, idx) => {
+            const rec = getDailyRec(selectedDailyDate, cls.id, sec.id, s.id);
+            const dSt = getStudentDailyStats(s.id);
+            const absWarn = dSt.absentDays >= (state.settings.absenceAlertLimit || 5);
+            const visible = matchesStudentSearch(s, dailySearchQuery, cls.name, sec.name);
+            return `
+              <div class="item-card daily-student-card" data-student-id="${s.id}" ${visible ? '' : 'hidden'}>
+                <div class="item-top" style="margin-bottom:4px;">
+                  <div>
+                    <h3 class="item-title" style="display:flex; align-items:center; gap:5px;">
+                      <span>${idx + 1}. ${escapeHTML(s.name)}</span>
+                      <button type="button" class="gb-rename-btn" title="تعديل اسم الطالب" onclick="openQuickRenameModal('${s.id}')">✎</button>
+                    </h3>
+                    <div class="item-meta">
+                      إجمالي الغياب: <strong style="color:${absWarn ? 'var(--danger)' : 'inherit'}">${dSt.absentDays} يوم${absWarn ? ' ⚠️' : ''}</strong> •
+                      نقاط السلوك: <strong style="color:${(s.behaviorPoints || 0) >= 0 ? 'var(--emerald-text)' : 'var(--danger)'}">${(s.behaviorPoints || 0) >= 0 ? `+${s.behaviorPoints || 0}` : s.behaviorPoints}</strong>
                     </div>
                   </div>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-xs btn-secondary" onclick="openBehaviorLogModal('${s.id}')">± سلوك</button>
+                    ${rec.att === 'absent' ? `<button type="button" class="btn btn-xs btn-whatsapp" onclick="sendAbsenceWhatsApp('${s.id}')">تنبيه غياب</button>` : ''}
+                  </div>
+                </div>
 
-                  <div class="daily-controls-grid">
-                    <div class="daily-control-row">
-                      <span class="daily-control-lbl">الغياب اليومي:</span>
-                      <div class="pill-group">
-                        <button type="button" class="pill-opt ${rec.att === 'present' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'att', 'present')">حاضر</button>
-                        <button type="button" class="pill-opt ${rec.att === 'absent' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'att', 'absent')">غائب</button>
-                        <button type="button" class="pill-opt ${rec.att === 'excused' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'att', 'excused')">مجاز</button>
-                      </div>
+                <div class="daily-controls-grid">
+                  <div class="daily-control-row">
+                    <span class="daily-control-lbl">الغياب اليومي:</span>
+                    <div class="pill-group">
+                      <button type="button" class="pill-opt ${rec.att === 'present' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'att', 'present')">حاضر</button>
+                      <button type="button" class="pill-opt ${rec.att === 'absent' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'att', 'absent')">غائب</button>
+                      <button type="button" class="pill-opt ${rec.att === 'excused' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'att', 'excused')">مجاز</button>
                     </div>
-                    <div class="daily-control-row">
-                      <span class="daily-control-lbl">التحضير اليومي:</span>
-                      <div class="pill-group">
-                        <button type="button" class="pill-opt ${rec.prep === 'excellent' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'prep', 'excellent')">ممتاز</button>
-                        <button type="button" class="pill-opt ${rec.prep === 'good' ? 'active-navy' : ''}" onclick="setDailyField('${s.id}', 'prep', 'good')">جيد</button>
-                        <button type="button" class="pill-opt ${rec.prep === 'average' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'prep', 'average')">متوسط</button>
-                        <button type="button" class="pill-opt ${rec.prep === 'none' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'prep', 'none')">لم يحضّر</button>
-                      </div>
+                  </div>
+                  <div class="daily-control-row">
+                    <span class="daily-control-lbl">التحضير اليومي:</span>
+                    <div class="pill-group">
+                      <button type="button" class="pill-opt ${rec.prep === 'excellent' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'prep', 'excellent')">ممتاز</button>
+                      <button type="button" class="pill-opt ${rec.prep === 'good' ? 'active-navy' : ''}" onclick="setDailyField('${s.id}', 'prep', 'good')">جيد</button>
+                      <button type="button" class="pill-opt ${rec.prep === 'average' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'prep', 'average')">متوسط</button>
+                      <button type="button" class="pill-opt ${rec.prep === 'none' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'prep', 'none')">لم يحضّر</button>
                     </div>
-                    <div class="daily-control-row">
-                      <span class="daily-control-lbl">السلوك:</span>
-                      <div class="pill-group">
-                        <button type="button" class="pill-opt ${rec.beh === 'excellent' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'beh', 'excellent')">ممتاز</button>
-                        <button type="button" class="pill-opt ${rec.beh === 'good' ? 'active-navy' : ''}" onclick="setDailyField('${s.id}', 'beh', 'good')">جيد</button>
-                        <button type="button" class="pill-opt ${rec.beh === 'fair' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'beh', 'fair')">مقبول</button>
-                        <button type="button" class="pill-opt ${rec.beh === 'poor' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'beh', 'poor')">متابعة</button>
-                      </div>
+                  </div>
+                  <div class="daily-control-row">
+                    <span class="daily-control-lbl">السلوك:</span>
+                    <div class="pill-group">
+                      <button type="button" class="pill-opt ${rec.beh === 'excellent' ? 'active-green' : ''}" onclick="setDailyField('${s.id}', 'beh', 'excellent')">ممتاز</button>
+                      <button type="button" class="pill-opt ${rec.beh === 'good' ? 'active-navy' : ''}" onclick="setDailyField('${s.id}', 'beh', 'good')">جيد</button>
+                      <button type="button" class="pill-opt ${rec.beh === 'fair' ? 'active-gold' : ''}" onclick="setDailyField('${s.id}', 'beh', 'fair')">مقبول</button>
+                      <button type="button" class="pill-opt ${rec.beh === 'poor' ? 'active-red' : ''}" onclick="setDailyField('${s.id}', 'beh', 'poor')">متابعة</button>
                     </div>
                   </div>
                 </div>
-              `;
-            })
-            .join('')
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+      <div id="daily-search-empty" class="empty-state" hidden>
+        لا يوجد طالب مطابق في هذه الشعبة —
+        <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-primary" onclick="openGlobalSearchModal(dailySearchQuery)">بحث في كل الصفوف</button>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="clearDailySearch()">عرض الكل</button>
+        </div>
+      </div>
+    `
     }
   `;
+
+  if (dailySearchQuery.trim() && students.length > 0) {
+    applyDailySearchFilterDom();
+  }
+}
+
+function applyDailySearchFilterDom() {
+  const cls = getSelectedClass();
+  const sec = getSelectedSection();
+  const q = dailySearchQuery.trim();
+  const clearBtn = document.getElementById('daily-search-clear');
+  if (clearBtn) clearBtn.hidden = !q;
+
+  const cards = Array.from(document.querySelectorAll('#daily-students-list .daily-student-card'));
+  let shown = 0;
+  cards.forEach((card) => {
+    const stu = state.students.find((s) => s.id === card.dataset.studentId);
+    const ok = !q || matchesStudentSearch(stu, q, cls?.name || '', sec?.name || '');
+    card.hidden = !ok;
+    if (ok) shown++;
+  });
+
+  const emptyEl = document.getElementById('daily-search-empty');
+  if (emptyEl) emptyEl.hidden = !(q && shown === 0);
+
+  const metaEl = document.getElementById('daily-search-meta');
+  if (metaEl) {
+    metaEl.hidden = !q;
+    if (q) {
+      metaEl.innerHTML = `عرض <strong>${shown}</strong> من <strong>${cards.length}</strong> طالب`;
+    }
+  }
+}
+
+function handleDailySearchInput(val) {
+  dailySearchQuery = val;
+  applyDailySearchFilterDom();
+}
+
+function clearDailySearch() {
+  dailySearchQuery = '';
+  const inp = document.getElementById('daily-search-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  applyDailySearchFilterDom();
 }
 
 function sendAbsenceWhatsApp(studentId) {
@@ -1712,12 +2984,13 @@ function applySyncDailyToGrade(e, classId, sectionId) {
 function renderReportsView() {
   const el = document.getElementById('view-reports');
   const targetCls = reportClassFilter === 'all' ? getSelectedClass() : state.classes.find((c) => c.id === reportClassFilter) || getSelectedClass();
-  const topStats = targetCls ? calcGroupPassStats(targetCls, 'all') : null;
+  const topStats = targetCls ? calcGroupPassStats(targetCls, 'all', 'overall') : null;
   const failRows = topStats ? topStats.rows.filter((r) => r.calc.status === 'fail') : [];
+  const exemptRows = topStats ? topStats.exemptRows || [] : [];
 
   el.innerHTML = `
     <div class="section-header" style="margin-top:0;">
-      <h2 class="section-title">نسب النجاح والرسوب لكل صف وشعبة</h2>
+      <h2 class="section-title">نسب النجاح والإعفاء والرسوب لكل صف</h2>
       <button type="button" class="btn btn-sm btn-emerald" onclick="printAllClassesSummarySheet()">🖨 طباعة التقرير</button>
     </div>
 
@@ -1726,7 +2999,7 @@ function renderReportsView() {
         ? '<div class="empty-state">لا توجد صفوف مسجّلة بعد.</div>'
         : state.classes
             .map((cls) => {
-              const allSt = calcGroupPassStats(cls, 'all');
+              const allSt = calcGroupPassStats(cls, 'all', 'overall');
               return `
                 <div class="item-card">
                   <div class="item-top">
@@ -1734,32 +3007,37 @@ function renderReportsView() {
                       <h3 class="item-title">${escapeHTML(cls.name)} — ${escapeHTML(cls.subject || state.settings.subject)}</h3>
                       <div class="item-meta">الطلاب: ${allSt.total} • الممتحنون: ${allSt.graded} • المتوسط: <strong>${formatScore(allSt.avgScore)}</strong></div>
                     </div>
-                    <span class="badge badge-pass">نجاح ${allSt.passRate}%</span>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <span class="badge badge-pass">نجاح ${allSt.passRate}%</span>
+                      ${allSt.exempt > 0 ? `<span class="badge badge-exempt">🏆 إعفاء ${allSt.exempt}</span>` : ''}
+                    </div>
                   </div>
                   <div class="ratio-bar" style="margin-bottom:6px;">
                     <div class="ratio-bar-pass" style="width:${allSt.graded > 0 ? allSt.passRate : 0}%;"></div>
                     <div class="ratio-bar-fail" style="width:${allSt.graded > 0 ? allSt.failRate : 0}%;"></div>
                   </div>
-                  <table class="sheet-table" style="margin-bottom:0; font-size:0.74rem;">
+                  <table class="sheet-table" style="margin-bottom:0; font-size:0.72rem;">
                     <thead>
                       <tr>
                         <th>الشعبة</th>
                         <th>العدد</th>
                         <th>ناجح</th>
+                        <th>إعفاء 🏆</th>
                         <th>راسب</th>
-                        <th>نسبة النجاح</th>
-                        <th>نسبة الرسوب</th>
+                        <th>النجاح</th>
+                        <th>الرسوب</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${cls.sections
                         .map((sec) => {
-                          const sSt = calcGroupPassStats(cls, sec.id);
+                          const sSt = calcGroupPassStats(cls, sec.id, 'overall');
                           return `
                             <tr>
                               <td class="name-col">${escapeHTML(sec.name)}</td>
                               <td>${sSt.total}</td>
                               <td style="color:var(--emerald-text); font-weight:800;">${sSt.pass}</td>
+                              <td style="color:var(--gold); font-weight:800;">${sSt.exempt}</td>
                               <td style="color:var(--danger); font-weight:800;">${sSt.fail}</td>
                               <td><strong>${sSt.passRate}%</strong></td>
                               <td>${sSt.failRate}%</td>
@@ -1771,6 +3049,7 @@ function renderReportsView() {
                         <td class="name-col">إجمالي الصف</td>
                         <td>${allSt.total}</td>
                         <td style="color:var(--emerald-text);">${allSt.pass}</td>
+                        <td style="color:var(--gold);">${allSt.exempt}</td>
                         <td style="color:var(--danger);">${allSt.fail}</td>
                         <td>${allSt.passRate}%</td>
                         <td>${allSt.failRate}%</td>
@@ -1798,20 +3077,45 @@ function renderReportsView() {
             ? '<div class="item-meta" style="text-align:center;">لا توجد درجات مسجّلة لهذا الصف بعد.</div>'
             : topStats.ranked
                 .slice(0, 5)
-                .map(
-                  (r, i) => `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
-                <div>
-                  <strong>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${escapeHTML(r.student.name)}</strong>
-                  <span class="item-meta"> (${escapeHTML(r.sectionName)})</span>
-                </div>
-                <span class="badge ${r.calc.status === 'pass' ? 'badge-pass' : 'badge-fail'}">${formatScore(r.calc.finalScore)} / ${r.calc.finalMax} (${r.calc.percent}%)</span>
-              </div>
-            `
-                )
+                .map((r, i) => {
+                  const sm = getStatusBadgeMeta(r.calc);
+                  return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+                      <div>
+                        <strong>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${escapeHTML(r.student.name)}</strong>
+                        <span class="item-meta"> (${escapeHTML(r.sectionName)})</span>
+                      </div>
+                      <span class="badge ${sm.badgeCls}">${r.calc.isExempt ? '🏆 إعفاء • ' : ''}${formatScore(r.calc.finalScore)} / ${r.calc.finalMax} (${r.calc.percent}%)</span>
+                    </div>
+                  `;
+                })
                 .join('')
         }
       </div>
+
+      ${
+        exemptRows.length > 0
+          ? `
+        <div class="section-header">
+          <h2 class="section-title" style="color:var(--gold);">🏆 طلاب الإعفاء (${targetCls.exemptionPercent ?? 90} فما فوق) — (${exemptRows.length})</h2>
+          <button type="button" class="btn btn-xs btn-gold" onclick="printExemptStudentsSheet('${targetCls.id}')">🖨 طباعة قائمة الإعفاء</button>
+        </div>
+        ${exemptRows
+          .map(
+            (r) => `
+          <div class="item-card" style="border-right:3px solid var(--gold); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-weight:800; font-size:0.86rem;">🏆 ${escapeHTML(r.student.name)} <small style="color:var(--text-muted);">(${escapeHTML(r.sectionName)})</small></div>
+              <div class="item-meta">السعي / المجموع: <strong style="color:var(--gold);">${formatScore(r.calc.saiScore ?? r.calc.finalScore)} / 100</strong> • طالب إعفاء</div>
+            </div>
+            <button type="button" class="btn btn-xs btn-whatsapp" onclick="sendStudentReportWhatsApp('${r.student.id}')">تهنئة واتساب</button>
+          </div>
+        `
+          )
+          .join('')}
+      `
+          : ''
+      }
 
       ${
         failRows.length > 0
@@ -1846,9 +3150,22 @@ function openStudentProfileModal(studentId) {
   if (!s) return;
   const cls = state.classes.find((c) => c.id === s.classId);
   const sec = cls?.sections?.find((x) => x.id === s.sectionId);
-  const calc = calcStudentTotals(s, cls);
+  const calc = calcStudentTotals(s, cls, 'overall');
+  const sm = getStatusBadgeMeta(calc);
   const dSt = getStudentDailyStats(s.id);
   const cols = cls?.columns || [];
+  const multiTerm = classHasMultiTerms(cls);
+
+  const stageSummaryHtml = multiTerm
+    ? `
+      <div class="sheet-summary-grid" style="grid-template-columns:repeat(4, 1fr); margin-bottom:10px;">
+        <div class="sheet-summary-box"><div class="item-meta">الفصل الأول</div><strong>${calc.term1Pct !== null ? calc.term1Pct : '-'}</strong></div>
+        <div class="sheet-summary-box"><div class="item-meta">نصف السنة</div><strong>${calc.midyearPct !== null ? calc.midyearPct : '-'}</strong></div>
+        <div class="sheet-summary-box"><div class="item-meta">الفصل الثاني</div><strong>${calc.term2Pct !== null ? calc.term2Pct : '-'}</strong></div>
+        <div class="sheet-summary-box" style="${calc.isExempt ? 'background:#fef3c7; border-color:#f59e0b;' : ''}"><div class="item-meta">السعي السنوي</div><strong style="color:${calc.isExempt ? 'var(--gold)' : 'var(--primary)'};">${calc.saiScore !== null ? calc.saiScore : '-'}</strong></div>
+      </div>
+    `
+    : '';
 
   openModal(
     `بطاقة الطالب — ${s.name}`,
@@ -1859,8 +3176,10 @@ function openStudentProfileModal(studentId) {
           <div style="font-weight:800; color:var(--primary); font-size:0.95rem;">${escapeHTML(state.settings.teacherName)}</div>
           <div class="item-meta">${escapeHTML(state.settings.schoolName)} • ${escapeHTML(cls?.name || '')} - ${escapeHTML(sec?.name || '')}</div>
         </div>
-        <span class="badge ${calc.status === 'pass' ? 'badge-pass' : calc.status === 'fail' ? 'badge-fail' : 'badge-muted'}">${escapeHTML(calc.gradeLabel)}</span>
+        <span class="badge ${sm.badgeCls}">${calc.isExempt ? '🏆 طالب إعفاء' : escapeHTML(calc.gradeLabel)}</span>
       </div>
+
+      ${stageSummaryHtml}
 
       <table class="sheet-table">
         <thead>
@@ -1883,7 +3202,7 @@ function openStudentProfileModal(studentId) {
             )
             .join('')}
           <tr style="background:#f0f4f9; font-weight:800;">
-            <td class="name-col">${cls?.calcMode === 'average' ? 'المعدل النهائي' : 'المجموع النهائي'}</td>
+            <td class="name-col">${multiTerm ? 'الدرجة النهائية' : (cls?.calcMode === 'average' ? 'المعدل النهائي' : 'المجموع النهائي')}</td>
             <td>${formatScore(calc.finalScore)}</td>
             <td>${calc.finalMax}${calc.percent !== null ? ` (${calc.percent}%)` : ''}</td>
           </tr>
@@ -1910,7 +3229,10 @@ function openStudentProfileModal(studentId) {
       <button type="button" class="btn btn-primary" onclick="printStudentCard('${s.id}')">🖨 طباعة البطاقة</button>
       <button type="button" class="btn btn-whatsapp" onclick="sendStudentReportWhatsApp('${s.id}')">إرسال لولي الأمر</button>
     </div>
-    <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px;" onclick="openBehaviorLogModal('${s.id}')">± سجل السلوك والملاحظات</button>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" class="btn btn-secondary" onclick="openQuickRenameModal('${s.id}')">✎ تعديل اسم الطالب</button>
+      <button type="button" class="btn btn-secondary" onclick="openBehaviorLogModal('${s.id}')">± سجل السلوك</button>
+    </div>
   `
   );
 }
@@ -1920,12 +3242,14 @@ function sendStudentReportWhatsApp(studentId) {
   if (!s) return;
   const cls = state.classes.find((c) => c.id === s.classId);
   const sec = cls?.sections?.find((x) => x.id === s.sectionId);
-  const calc = calcStudentTotals(s, cls);
+  const calc = calcStudentTotals(s, cls, 'overall');
   const dSt = getStudentDailyStats(s.id);
   const scoreLines = (cls?.columns || [])
     .map((col) => `- ${col.name}: ${formatScore(s.scores?.[col.id])} / ${col.maxScore}`)
     .join('\n');
-  const msg = `تقرير درجات وسلوك الطالب — ${state.settings.teacherName}\nالمدرسة: ${state.settings.schoolName}\nالطالب: ${s.name}\nالصف: ${cls?.name || ''} - ${sec?.name || ''} (${cls?.subject || state.settings.subject})\n\n📊 الدرجات:\n${scoreLines}\n- ${cls?.calcMode === 'average' ? 'المعدل النهائي' : 'المجموع النهائي'}: ${formatScore(calc.finalScore)} / ${calc.finalMax}${calc.percent !== null ? ` (${calc.percent}% - ${calc.gradeLabel})` : ''}\n\n📅 الحضور والسلوك:\n- أيام الحضور: ${dSt.presentDays} | الغياب: ${dSt.absentDays}\n- السلوك العام: ${s.behaviorRating || 'ممتاز'}\n\nمع تمنياتنا بالنجاح والتفوق!`;
+  const exemptLine = calc.isExempt ? '\n🏆 تهانينا! الطالب مشمول بالإعفاء (90 فما فوق)!' : '';
+  const saiLine = classHasMultiTerms(cls) && calc.saiScore !== null ? `\n- السعي السنوي: ${calc.saiScore} / 100` : '';
+  const msg = `تقرير درجات وسلوك الطالب — ${state.settings.teacherName}\nالمدرسة: ${state.settings.schoolName}\nالطالب: ${s.name}\nالصف: ${cls?.name || ''} - ${sec?.name || ''} (${cls?.subject || state.settings.subject})\n\n📊 الدرجات:\n${scoreLines}${saiLine}\n- الدرجة النهائية: ${formatScore(calc.finalScore)} / ${calc.finalMax}${calc.percent !== null ? ` (${calc.percent}% - ${calc.gradeLabel})` : ''}${exemptLine}\n\n📅 الحضور والسلوك:\n- أيام الحضور: ${dSt.presentDays} | الغياب: ${dSt.absentDays}\n- السلوك العام: ${s.behaviorRating || 'ممتاز'}\n\nمع تمنياتنا بالنجاح والتفوق!`;
   openWhatsApp(s.guardianPhone, msg);
 }
 
@@ -1941,27 +3265,31 @@ function triggerOfficialPrint(html) {
   }, 60);
 }
 
-function printGradebookSheet() {
+function printGradebookSheet(stageOverride = null) {
   const cls = getSelectedClass();
   if (!cls) {
     showToast('لا يوجد صف للطباعة', 'error');
     return;
   }
-  const cols = cls.columns || [];
-  const stats = calcGroupPassStats(cls, gradesSectionFilter);
+  const activeTab = stageOverride || gradesStageTab || 'all';
+  const multiTerm = classHasMultiTerms(cls);
+  const stageFilter = !multiTerm || activeTab === 'final' || activeTab === 'all' ? 'overall' : activeTab;
+  const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const secLabel = gradesSectionFilter === 'all' ? 'جميع الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
+  const stageLabel = STAGE_LABELS[activeTab] || 'السجل الكامل';
 
   const html = `
     <div class="official-sheet">
       <div class="sheet-header">
         <div>
           <div style="font-size:0.82rem; font-weight:700; color:#475569;">${escapeHTML(state.settings.schoolName)}</div>
-          <div style="font-size:1.15rem; font-weight:800; color:#1e3a5f;">سجل درجات ${escapeHTML(cls.name)} — ${escapeHTML(secLabel)}</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#1e3a5f;">سجل درجات ${escapeHTML(cls.name)} — ${escapeHTML(secLabel)} (${escapeHTML(stageLabel)})</div>
           <div style="font-size:0.78rem; color:#334155;">المادة: <strong>${escapeHTML(cls.subject || state.settings.subject)}</strong> • المدرس: <strong>${escapeHTML(state.settings.teacherName)}</strong> • السنة الدراسية: ${escapeHTML(state.settings.academicYear)}</div>
         </div>
         <div style="text-align:left; font-size:0.76rem; color:#475569;">
           <div>التاريخ: ${todayISO()}</div>
-          <div>النجاح من: ${cls.passPercent ?? 50}%</div>
+          <div>النجاح: ${cls.passPercent ?? 50}% • الإعفاء: ${cls.exemptionPercent ?? 90}%</div>
         </div>
       </div>
 
@@ -1971,8 +3299,10 @@ function printGradebookSheet() {
             <th style="width:32px;">ت</th>
             <th>اسم الطالب</th>
             ${gradesSectionFilter === 'all' ? '<th>الشعبة</th>' : ''}
+            ${multiTerm && activeTab === 'final' ? '<th>ف1</th><th>نصف السنة</th><th>ف2</th><th>السعي السنوي</th>' : ''}
             ${cols.map((c) => `<th>${escapeHTML(c.name)}<br/><small>(${c.maxScore})</small></th>`).join('')}
-            <th>${cls.calcMode === 'average' ? 'المعدل' : 'المجموع'}</th>
+            ${multiTerm && activeTab === 'all' ? '<th>السعي</th>' : ''}
+            <th>${stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع')}</th>
             <th>النتيجة</th>
             <th>الغياب</th>
             <th>السلوك</th>
@@ -1984,14 +3314,18 @@ function printGradebookSheet() {
               const s = row.student;
               const c = row.calc;
               const dSt = getStudentDailyStats(s.id);
+              const resTxt = c.isExempt ? 'إعفاء' : c.status === 'pass' ? 'ناجح' : c.status === 'fail' ? 'راسب' : '-';
+              const resClr = c.isExempt ? '#b45309' : c.status === 'pass' ? '#14532d' : c.status === 'fail' ? '#b91c1c' : '#64748b';
               return `
                 <tr>
                   <td>${idx + 1}</td>
                   <td class="name-col">${escapeHTML(s.name)}</td>
                   ${gradesSectionFilter === 'all' ? `<td>${escapeHTML(row.sectionName)}</td>` : ''}
+                  ${multiTerm && activeTab === 'final' ? `<td>${c.term1Pct ?? '-'}</td><td>${c.midyearPct ?? '-'}</td><td>${c.term2Pct ?? '-'}</td><td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   ${cols.map((col) => `<td>${formatScore(s.scores?.[col.id])}</td>`).join('')}
+                  ${multiTerm && activeTab === 'all' ? `<td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   <td><strong>${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</strong></td>
-                  <td style="font-weight:800; color:${c.status === 'pass' ? '#14532d' : c.status === 'fail' ? '#b91c1c' : '#64748b'};">${c.status === 'pass' ? 'ناجح' : c.status === 'fail' ? 'راسب' : '-'}</td>
+                  <td style="font-weight:800; color:${resClr};">${resTxt}</td>
                   <td>${dSt.absentDays}</td>
                   <td>${escapeHTML(s.behaviorRating || 'ممتاز')}</td>
                 </tr>
@@ -2001,9 +3335,10 @@ function printGradebookSheet() {
         </tbody>
       </table>
 
-      <div class="sheet-summary-grid">
+      <div class="sheet-summary-grid" style="grid-template-columns:repeat(5, 1fr);">
         <div class="sheet-summary-box"><div>عدد الطلاب</div><strong>${stats.total}</strong></div>
         <div class="sheet-summary-box"><div>الناجحون</div><strong style="color:#14532d;">${stats.pass} (${stats.passRate}%)</strong></div>
+        <div class="sheet-summary-box"><div>طلاب الإعفاء</div><strong style="color:#b45309;">${stats.exempt}</strong></div>
         <div class="sheet-summary-box"><div>الراسبون</div><strong style="color:#b91c1c;">${stats.fail} (${stats.failRate}%)</strong></div>
         <div class="sheet-summary-box"><div>متوسط الصف</div><strong>${formatScore(stats.avgScore)}</strong></div>
       </div>
@@ -2119,14 +3454,14 @@ function printAllClassesSummarySheet() {
         <div style="font-size:0.8rem;">التاريخ: ${todayISO()}</div>
       </div>
       <table class="sheet-table">
-        <thead><tr><th>الصف الدراسي</th><th>الشعبة</th><th>العدد</th><th>ناجح</th><th>راسب</th><th>نسبة النجاح</th><th>نسبة الرسوب</th><th>المتوسط</th></tr></thead>
+        <thead><tr><th>الصف الدراسي</th><th>الشعبة</th><th>العدد</th><th>ناجح</th><th>إعفاء 🏆</th><th>راسب</th><th>نسبة النجاح</th><th>نسبة الرسوب</th><th>المتوسط</th></tr></thead>
         <tbody>
           ${state.classes
             .map((cls) =>
               cls.sections
                 .map((sec) => {
-                  const st = calcGroupPassStats(cls, sec.id);
-                  return `<tr><td class="name-col">${escapeHTML(cls.name)}</td><td>${escapeHTML(sec.name)}</td><td>${st.total}</td><td>${st.pass}</td><td>${st.fail}</td><td><strong>${st.passRate}%</strong></td><td>${st.failRate}%</td><td>${formatScore(st.avgScore)}</td></tr>`;
+                  const st = calcGroupPassStats(cls, sec.id, 'overall');
+                  return `<tr><td class="name-col">${escapeHTML(cls.name)}</td><td>${escapeHTML(sec.name)}</td><td>${st.total}</td><td>${st.pass}</td><td style="color:#b45309; font-weight:800;">${st.exempt}</td><td>${st.fail}</td><td><strong>${st.passRate}%</strong></td><td>${st.failRate}%</td><td>${formatScore(st.avgScore)}</td></tr>`;
                 })
                 .join('')
             )
@@ -2142,35 +3477,311 @@ function printAllClassesSummarySheet() {
   triggerOfficialPrint(html);
 }
 
-function exportGradebookCSV() {
+function printExemptStudentsSheet(classId) {
+  const cls = state.classes.find((c) => c.id === classId) || getSelectedClass();
+  if (!cls) return;
+  const stats = calcGroupPassStats(cls, 'all', 'overall');
+  const exemptRows = stats.exemptRows || [];
+  const threshold = cls.exemptionPercent ?? 90;
+
+  const html = `
+    <div class="official-sheet">
+      <div class="sheet-header">
+        <div>
+          <div style="font-size:0.82rem; color:#475569;">${escapeHTML(state.settings.schoolName)} • ${escapeHTML(state.settings.academicYear)}</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#b45309;">قائمة طلاب الإعفاء (${threshold} فما فوق) — ${escapeHTML(cls.name)}</div>
+          <div style="font-size:0.8rem;">المادة: <strong>${escapeHTML(cls.subject || state.settings.subject)}</strong> • المدرس: <strong>${escapeHTML(state.settings.teacherName)}</strong></div>
+        </div>
+        <div style="font-size:0.78rem; text-align:left;">التاريخ: ${todayISO()}<br/>العدد: <strong>${exemptRows.length}</strong></div>
+      </div>
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">ت</th>
+            <th>اسم الطالب</th>
+            <th>الشعبة</th>
+            <th>الفصل الأول</th>
+            <th>نصف السنة</th>
+            <th>الفصل الثاني</th>
+            <th>السعي / المجموع</th>
+            <th>النتيجة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            exemptRows.length === 0
+              ? '<tr><td colspan="8">لا يوجد طلاب إعفاء في هذا الصف حالياً</td></tr>'
+              : exemptRows
+                  .map(
+                    (r, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td class="name-col">${escapeHTML(r.student.name)}</td>
+                <td>${escapeHTML(r.sectionName)}</td>
+                <td>${r.calc.term1Pct ?? '-'}</td>
+                <td>${r.calc.midyearPct ?? '-'}</td>
+                <td>${r.calc.term2Pct ?? '-'}</td>
+                <td><strong>${formatScore(r.calc.saiScore ?? r.calc.finalScore)} / 100</strong></td>
+                <td style="color:#b45309; font-weight:800;">إعفاء</td>
+              </tr>
+            `
+                  )
+                  .join('')
+          }
+        </tbody>
+      </table>
+      <div class="sheet-signatures">
+        <div>مدرس المادة<div class="sig-line">${escapeHTML(state.settings.teacherName)}</div></div>
+        <div>إدارة المدرسة<div class="sig-line">الختم والتوقيع</div></div>
+      </div>
+    </div>
+  `;
+  triggerOfficialPrint(html);
+}
+
+function resolveStageForExport(cls, stageOverride = null) {
+  const activeTab = stageOverride || gradesStageTab || 'all';
+  const multiTerm = classHasMultiTerms(cls);
+  const stageFilter = !multiTerm || activeTab === 'final' || activeTab === 'all' ? 'overall' : activeTab;
+  const stageLabel = STAGE_LABELS[activeTab] || 'المجموع الكلي';
+  return { activeTab, multiTerm, stageFilter, stageLabel };
+}
+
+function buildTotalsOnlyCsvString(cls, sectionFilter = gradesSectionFilter, stageOverride = null) {
+  const { stageFilter } = resolveStageForExport(cls, stageOverride);
+  const stats = calcGroupPassStats(cls, sectionFilter, stageFilter);
+  const includeSec = sectionFilter === 'all';
+  const headers = includeSec
+    ? ['ت', 'اسم الطالب', 'الشعبة', 'المجموع الكلي', 'النسبة %', 'النتيجة']
+    : ['ت', 'اسم الطالب', 'المجموع الكلي', 'النسبة %', 'النتيجة'];
+
+  const rows = stats.rows.map((r, i) => {
+    const resTxt = r.calc.isExempt ? 'إعفاء' : r.calc.status === 'pass' ? 'ناجح' : r.calc.status === 'fail' ? 'راسب' : '';
+    const base = [i + 1, r.student.name];
+    if (includeSec) base.push(r.sectionName);
+    base.push(r.calc.finalScore ?? '', r.calc.percent ?? '', resTxt);
+    return base;
+  });
+
+  const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  return { csv, stats };
+}
+
+function exportGradebookTotalsOnlyCSV(stageOverride = null) {
   const cls = getSelectedClass();
   if (!cls) return;
-  const cols = cls.columns || [];
-  const stats = calcGroupPassStats(cls, gradesSectionFilter);
-  const headers = ['ت', 'اسم الطالب', 'الشعبة', ...cols.map((c) => `${c.name} (${c.maxScore})`), cls.calcMode === 'average' ? 'المعدل' : 'المجموع', 'النسبة %', 'النتيجة', 'إجمالي الغياب', 'السلوك'];
+  const { stageLabel } = resolveStageForExport(cls, stageOverride);
+  const { csv, stats } = buildTotalsOnlyCsvString(cls, gradesSectionFilter, stageOverride);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `totals-only-${cls.name}-${stageLabel}-${todayISO()}.csv`;
+  a.click();
+  showToast(`تم تصدير المجموع الكلي فقط (${stats.total} طالب) بصيغة Excel ✓`, 'success');
+}
+
+function printGradebookTotalsOnlySheet(stageOverride = null) {
+  const cls = getSelectedClass();
+  if (!cls) return;
+  const { stageFilter, stageLabel } = resolveStageForExport(cls, stageOverride);
+  const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
+  const secLabel = gradesSectionFilter === 'all' ? 'جميع الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
+
+  const html = `
+    <div class="official-sheet">
+      <div class="sheet-header">
+        <div>
+          <div style="font-size:0.82rem; font-weight:700; color:#475569;">${escapeHTML(state.settings.schoolName)}</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#1e3a5f;">كشف المجموع الكلي فقط — ${escapeHTML(cls.name)} (${escapeHTML(secLabel)})</div>
+          <div style="font-size:0.78rem; color:#334155;">المرحلة: <strong>${escapeHTML(stageLabel)}</strong> • المادة: <strong>${escapeHTML(cls.subject || state.settings.subject)}</strong> • المدرس: <strong>${escapeHTML(state.settings.teacherName)}</strong></div>
+        </div>
+        <div style="text-align:left; font-size:0.76rem; color:#475569;">
+          <div>التاريخ: ${todayISO()}</div>
+          <div>السنة الدراسية: ${escapeHTML(state.settings.academicYear)}</div>
+        </div>
+      </div>
+
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">ت</th>
+            <th>اسم الطالب</th>
+            ${gradesSectionFilter === 'all' ? '<th>الشعبة</th>' : ''}
+            <th>المجموع الكلي</th>
+            <th>النتيجة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${stats.rows
+            .map((row, idx) => {
+              const s = row.student;
+              const c = row.calc;
+              const resTxt = c.isExempt ? 'إعفاء' : c.status === 'pass' ? 'ناجح' : c.status === 'fail' ? 'راسب' : '-';
+              const resClr = c.isExempt ? '#b45309' : c.status === 'pass' ? '#14532d' : c.status === 'fail' ? '#b91c1c' : '#64748b';
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td class="name-col">${escapeHTML(s.name)}</td>
+                  ${gradesSectionFilter === 'all' ? `<td>${escapeHTML(row.sectionName)}</td>` : ''}
+                  <td><strong>${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</strong></td>
+                  <td style="font-weight:800; color:${resClr};">${resTxt}</td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+
+      <div class="sheet-summary-grid" style="grid-template-columns:repeat(5, 1fr);">
+        <div class="sheet-summary-box"><div>العدد</div><strong>${stats.total}</strong></div>
+        <div class="sheet-summary-box"><div>ناجح</div><strong style="color:#14532d;">${stats.pass} (${stats.passRate}%)</strong></div>
+        <div class="sheet-summary-box"><div>إعفاء 🏆</div><strong style="color:#b45309;">${stats.exempt}</strong></div>
+        <div class="sheet-summary-box"><div>راسب</div><strong style="color:#b91c1c;">${stats.fail} (${stats.failRate}%)</strong></div>
+        <div class="sheet-summary-box"><div>المتوسط</div><strong>${formatScore(stats.avgScore)}</strong></div>
+      </div>
+
+      <div class="sheet-signatures">
+        <div>مدرس المادة<div class="sig-line">${escapeHTML(state.settings.teacherName)}</div></div>
+        <div>إدارة المدرسة<div class="sig-line">الختم والتوقيع</div></div>
+      </div>
+    </div>
+  `;
+  closeModal();
+  triggerOfficialPrint(html);
+}
+
+function copyTotalsOnlyText(stageOverride = null) {
+  const cls = getSelectedClass();
+  if (!cls) return;
+  const { stageFilter, stageLabel } = resolveStageForExport(cls, stageOverride);
+  const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
+  const secLabel = gradesSectionFilter === 'all' ? 'جميع الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
+  const lines = [
+    `📊 كشف المجموع الكلي فقط — ${cls.name} (${secLabel})`,
+    `المرحلة: ${stageLabel} • ${state.settings.teacherName}`,
+    '--------------------------------'
+  ];
+  stats.rows.forEach((r, i) => {
+    const resTxt = r.calc.isExempt ? 'إعفاء 🏆' : r.calc.status === 'pass' ? 'ناجح' : r.calc.status === 'fail' ? 'راسب' : '—';
+    const scTxt = r.calc.finalScore !== null ? `${formatScore(r.calc.finalScore)} / ${r.calc.finalMax}` : '-';
+    lines.push(`${i + 1}. ${r.student.name} — ${scTxt} (${resTxt})`);
+  });
+  lines.push('--------------------------------');
+  lines.push(`الناجحون: ${stats.pass} (${stats.passRate}%) | الإعفاء: ${stats.exempt} | الراسبون: ${stats.fail} (${stats.failRate}%)`);
+  const fullText = lines.join('\n');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(fullText).then(
+      () => showToast('تم نسخ قائمة المجموع الكلي فقط — يمكنك لصقها في واتساب أو تليكرام ✓', 'success'),
+      () => showToast('تم تجهيز النص بنجاح ✓', 'success')
+    );
+  } else {
+    showToast('تم تجهيز قائمة المجموع الكلي ✓', 'success');
+  }
+  return fullText;
+}
+
+function openExportGradesModal() {
+  const cls = getSelectedClass();
+  if (!cls) return;
+  const curStage = gradesStageTab || 'all';
+  openModal(
+    `📤 تصدير وطباعة الدرجات — ${cls.name}`,
+    `
+    <div class="form-group">
+      <label class="form-label">المرحلة / الفصل المطلوب تصديره:</label>
+      <select id="export-stage-select" class="select">
+        <option value="term1" ${curStage === 'term1' ? 'selected' : ''}>الفصل الأول</option>
+        <option value="midyear" ${curStage === 'midyear' ? 'selected' : ''}>نصف السنة</option>
+        <option value="term2" ${curStage === 'term2' ? 'selected' : ''}>الفصل الثاني</option>
+        <option value="final" ${curStage === 'final' ? 'selected' : ''}>آخر السنة (السعي السنوي + النهائي)</option>
+        <option value="all" ${curStage === 'all' ? 'selected' : ''}>السجل الكامل (كل الفصول)</option>
+      </select>
+    </div>
+
+    <div class="ocr-quick-col-box" style="margin-bottom:10px;">
+      <strong style="display:block; font-size:0.82rem; color:var(--emerald-text); margin-bottom:8px;">📊 تصدير المجموع الكلي فقط (الاسم + المجموع + النتيجة/الإعفاء)</strong>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <button type="button" class="btn btn-emerald btn-block" onclick="exportGradebookTotalsOnlyCSV(document.getElementById('export-stage-select').value)">
+          📥 تصدير المجموع الكلي فقط (ملف Excel / CSV)
+        </button>
+        <button type="button" class="btn btn-primary btn-block" onclick="printGradebookTotalsOnlySheet(document.getElementById('export-stage-select').value)">
+          🖨 طباعة كشف المجموع الكلي فقط (ورقة A4)
+        </button>
+        <button type="button" class="btn btn-secondary btn-block" onclick="copyTotalsOnlyText(document.getElementById('export-stage-select').value)">
+          📋 نسخ قائمة المجموع الكلي فقط كنص (لواتساب / تليكرام)
+        </button>
+      </div>
+    </div>
+
+    <div class="ocr-quick-col-box">
+      <strong style="display:block; font-size:0.82rem; color:var(--primary); margin-bottom:8px;">📑 تصدير السجل التفصيلي الكامل (جميع الخانات)</strong>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <button type="button" class="btn btn-secondary btn-block" onclick="exportGradebookCSV(document.getElementById('export-stage-select').value)">
+          📥 تصدير السجل الكامل بالتفاصيل (Excel / CSV)
+        </button>
+        <button type="button" class="btn btn-secondary btn-block" onclick="closeModal(); printGradebookSheet(document.getElementById('export-stage-select')?.value || gradesStageTab)">
+          🖨 طباعة السجل الكامل بالتفاصيل (A4)
+        </button>
+      </div>
+    </div>
+  `
+  );
+}
+
+function exportGradebookCSV(stageOverride = null) {
+  const cls = getSelectedClass();
+  if (!cls) return;
+  const { activeTab, multiTerm, stageFilter, stageLabel } = resolveStageForExport(cls, stageOverride);
+  const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
+  const headers = [
+    'ت',
+    'اسم الطالب',
+    'الشعبة',
+    ...cols.map((c) => `${c.name} (${c.maxScore})`),
+    ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? ['السعي السنوي'] : []),
+    stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع'),
+    'النسبة %',
+    'النتيجة',
+    'إجمالي الغياب',
+    'السلوك'
+  ];
   const rows = stats.rows.map((r, i) => {
     const dSt = getStudentDailyStats(r.student.id);
+    const resTxt = r.calc.isExempt ? 'إعفاء' : r.calc.status === 'pass' ? 'ناجح' : r.calc.status === 'fail' ? 'راسب' : '';
     return [
       i + 1,
       r.student.name,
       r.sectionName,
       ...cols.map((c) => r.student.scores?.[c.id] ?? ''),
+      ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [r.calc.saiScore ?? ''] : []),
       r.calc.finalScore ?? '',
       r.calc.percent ?? '',
-      r.calc.status === 'pass' ? 'ناجح' : r.calc.status === 'fail' ? 'راسب' : '',
+      resTxt,
       dSt.absentDays,
       r.student.behaviorRating || 'ممتاز'
     ];
   });
-  rows.push(['', 'ملخص الصف', '', ...cols.map(() => ''), `نجاح: ${stats.pass} (${stats.passRate}%)`, `رسوب: ${stats.fail} (${stats.failRate}%)`, `المتوسط: ${stats.avgScore}`, '', '']);
+  rows.push([
+    '',
+    'ملخص الصف',
+    '',
+    ...cols.map(() => ''),
+    ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [''] : []),
+    `نجاح: ${stats.pass} (${stats.passRate}%)`,
+    `إعفاء: ${stats.exempt}`,
+    `رسوب: ${stats.fail} (${stats.failRate}%)`,
+    `المتوسط: ${stats.avgScore}`,
+    ''
+  ]);
 
   const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `grades-${cls.name}-${todayISO()}.csv`;
+  a.download = `grades-full-${cls.name}-${stageLabel}-${todayISO()}.csv`;
   a.click();
-  showToast('تم تصدير سجل الدرجات بصيغة Excel (CSV) ✓', 'success');
+  showToast('تم تصدير سجل الدرجات التفصيلي بصيغة Excel (CSV) ✓', 'success');
 }
 
 /* ==========================================================================
@@ -2181,6 +3792,7 @@ function openSettingsModal() {
   openModal(
     'إعدادات التطبيق والنسخ الاحتياطي',
     `
+    ${renderAppIconPickerHtml('settings')}
     <form onsubmit="saveSettingsForm(event)">
       <div class="form-group">
         <label class="form-label">اسم التطبيق / الأستاذ (يظهر في الترويسة والمطبوعات)</label>
@@ -2311,6 +3923,17 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
+  const logoEl = document.getElementById('header-logo');
+  if (logoEl) {
+    logoEl.addEventListener('click', () => openAppIconModal());
+    logoEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openAppIconModal();
+      }
+    });
+  }
+  document.getElementById('btn-global-search')?.addEventListener('click', () => openGlobalSearchModal());
   document.getElementById('btn-photo-import')?.addEventListener('click', () => {
     openPhotoImportModal(currentView === 'grades' ? 'grades' : 'names');
   });

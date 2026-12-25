@@ -14,14 +14,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="app-header no-print">
       <div class="header-brand">
-        <div id="header-logo" class="brand-emblem" aria-hidden="true">
+        <div id="header-logo" class="brand-emblem" role="button" tabindex="0" title="اضغط لوضع صورتك كأيقونة للتطبيق" aria-label="تغيير أيقونة التطبيق">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
@@ -34,7 +34,13 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="btn-photo-import" type="button" class="icon-btn accent-tint" title="استيراد الأسماء أو الدرجات من صورة" aria-label="استيراد من صورة">
+        <button id="btn-global-search" type="button" class="icon-btn" title="بحث سريع عن طالب بالاسم" aria-label="بحث عن طالب">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+        <button id="btn-photo-import" type="button" class="icon-btn accent-tint" title="استيراد الأسماء أو الدرجات من صور" aria-label="استيراد من صور">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
             <circle cx="12" cy="13" r="4" />
@@ -134,7 +140,7 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
 
-  <script src="./ocr-import.js?v=1"></script>
-  <script src="./app.js?v=1"></script>
+  <script src="./ocr-import.js?v=2"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

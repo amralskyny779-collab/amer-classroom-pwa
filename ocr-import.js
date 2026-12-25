@@ -16,8 +16,11 @@ let ocrModalState = {
   gradeMode: 'auto', // 'auto' | 'name_grade' | 'sequential'
   scoreColIndex: 0,
   maxScoreCols: 1,
-  imageDataUrl: '',
-  processedDataUrl: '',
+  images: [], // [{ id, name, origDataUrl, processedDataUrl, status: 'pending'|'reading'|'done'|'error', rawText: '' }]
+  showQuickAddCol: false,
+  quickColName: '',
+  quickColMax: 10,
+  quickColInclude: true,
   rawText: '',
   busy: false,
   progressPct: 0,
@@ -25,6 +28,16 @@ let ocrModalState = {
   extractedNames: [], // [{ text, checked, isDup }]
   extractedGrades: [] // [{ rawName, scores: [], selectedScore, studentId, confidence, checked }]
 };
+
+const OCR_FALLBACK_COL_PRESETS = [
+  { name: 'الشهر الأول', max: 30 },
+  { name: 'الشهر الثاني', max: 30 },
+  { name: 'امتحان يومي', max: 10 },
+  { name: 'الشفهي', max: 10 },
+  { name: 'التحضير اليومي', max: 20 },
+  { name: 'نصف السنة', max: 100 },
+  { name: 'السعي السنوي', max: 100 }
+];
 
 function arabicDigitsToWestern(str) {
   const ar = '٠١٢٣٤٥٦٧٨٩';
@@ -403,8 +416,11 @@ function openPhotoImportModal(initialTab = 'names', presetColId = '') {
     gradeMode: 'auto',
     scoreColIndex: 0,
     maxScoreCols: 1,
-    imageDataUrl: '',
-    processedDataUrl: '',
+    images: [],
+    showQuickAddCol: false,
+    quickColName: '',
+    quickColMax: 10,
+    quickColInclude: true,
     rawText: '',
     busy: false,
     progressPct: 0,
@@ -414,6 +430,12 @@ function openPhotoImportModal(initialTab = 'names', presetColId = '') {
   };
 
   renderPhotoImportModal();
+}
+
+function getOcrColPresets() {
+  return typeof GRADE_COLUMN_PRESETS !== 'undefined' && Array.isArray(GRADE_COLUMN_PRESETS)
+    ? GRADE_COLUMN_PRESETS
+    : OCR_FALLBACK_COL_PRESETS;
 }
 
 function renderPhotoImportModal() {
@@ -433,6 +455,8 @@ function renderPhotoImportModal() {
   const secStudents = sec ? getSectionStudents(cls.id, sec.id) : [];
 
   const hasGeminiKey = Boolean(state.settings?.geminiApiKey?.trim());
+  const imgCount = s.images.length;
+  const quickPresets = getOcrColPresets().slice(0, 8);
 
   let reviewHtml = '';
   if (s.tab === 'names' && s.extractedNames.length > 0) {
@@ -520,12 +544,114 @@ function renderPhotoImportModal() {
     `;
   }
 
+  const quickColBoxHtml =
+    s.tab === 'grades' && s.showQuickAddCol
+      ? `
+      <div class="ocr-quick-col-box" id="ocr-quick-col-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <strong style="font-size:0.78rem; color:var(--primary);">+ إضافة خانة درجات جديدة دون فقدان الصور</strong>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="ocrToggleQuickAddCol()">إغلاق</button>
+        </div>
+        <div class="col-preset-chips" style="margin-bottom:8px;">
+          ${quickPresets
+            .map(
+              (p) =>
+                `<button type="button" class="col-preset-chip" onclick="ocrPickQuickColPreset('${escapeHTML(p.name)}', ${p.max})">${escapeHTML(p.name)} (${p.max})</button>`
+            )
+            .join('')}
+        </div>
+        <div class="form-row" style="margin-bottom:7px;">
+          <div>
+            <label class="form-label">اسم الخانة</label>
+            <input id="ocr-qcol-name" type="text" class="input" style="height:34px; font-size:0.8rem;" placeholder="مثال: امتحان يومي 2" value="${escapeHTML(s.quickColName)}" oninput="ocrModalState.quickColName = this.value" />
+          </div>
+          <div>
+            <label class="form-label">الدرجة العظمى</label>
+            <input id="ocr-qcol-max" type="number" min="1" max="1000" class="input" style="height:34px; font-size:0.8rem;" value="${s.quickColMax}" oninput="ocrModalState.quickColMax = this.value" />
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.76rem; font-weight:700; cursor:pointer;">
+            <input id="ocr-qcol-incl" type="checkbox" ${s.quickColInclude ? 'checked' : ''} onchange="ocrModalState.quickColInclude = this.checked" />
+            تدخل بالمجموع النهائي
+          </label>
+          <button type="button" class="btn btn-xs btn-emerald" onclick="ocrSaveQuickColumn()">✓ حفظ واختيار الخانة</button>
+        </div>
+      </div>
+    `
+      : '';
+
+  const imagesSectionHtml =
+    imgCount === 0
+      ? `
+      <label class="upload-dropzone">
+        <input id="ocr-file-input" type="file" accept="image/*" multiple hidden onchange="handleOcrImageFileChange(event)" />
+        <div style="font-size:1.55rem; margin-bottom:3px;">📸</div>
+        <div style="font-weight:800; font-size:0.84rem; color:var(--primary);">
+          ${s.tab === 'names' ? 'اختر صورة أو عدة صور لقائمة الأسماء (كاميرا أو معرض)' : 'اختر صورة أو عدة صور لأوراق الدرجات (كاميرا أو معرض)'}
+        </div>
+        <div class="item-meta">يمكنك اختيار أكثر من صورة دفعة واحدة لصفحات متعددة وسيتم دمجها بالترتيب</div>
+      </label>
+    `
+      : `
+      <div class="ocr-gallery-box">
+        <div class="ocr-gallery-head">
+          <strong style="font-size:0.8rem; color:var(--primary);">الصور المختارة (${imgCount} ${imgCount === 1 ? 'صورة' : imgCount === 2 ? 'صورتان' : 'صور'})</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <label class="btn btn-xs btn-secondary" style="cursor:pointer;">
+              <input id="ocr-file-input" type="file" accept="image/*" multiple hidden onchange="handleOcrImageFileChange(event)" ${s.busy ? 'disabled' : ''} />
+              + إضافة صور أخرى
+            </label>
+            <button type="button" class="btn btn-xs btn-danger" onclick="ocrClearImages()" ${s.busy ? 'disabled' : ''}>مسح الصور</button>
+          </div>
+        </div>
+        <div class="ocr-thumbs-grid">
+          ${s.images
+            .map((im, idx) => {
+              const stMap = {
+                pending: { txt: 'جاهزة', cls: 'badge-muted' },
+                reading: { txt: 'جاري القراءة...', cls: 'badge-gold' },
+                done: { txt: '✓ مقروءة', cls: 'badge-pass' },
+                error: { txt: 'تعذرت', cls: 'badge-fail' }
+              };
+              const st = stMap[im.status] || stMap.pending;
+              return `
+                <div class="ocr-thumb-card ${im.status === 'reading' ? 'is-reading' : ''}">
+                  <div class="ocr-thumb-head">
+                    <span class="badge badge-navy" style="font-size:0.65rem; padding:1px 6px;">صورة ${idx + 1}</span>
+                    <span class="badge ${st.cls}" style="font-size:0.63rem; padding:1px 6px;">${st.txt}</span>
+                  </div>
+                  <img src="${im.origDataUrl}" alt="صورة ${idx + 1}" class="ocr-thumb-img" />
+                  <div class="ocr-thumb-actions">
+                    <button type="button" class="btn btn-xs btn-secondary" title="تقديم" onclick="ocrMoveImage(${idx}, -1)" ${s.busy || idx === 0 ? 'disabled' : ''}>→</button>
+                    <button type="button" class="btn btn-xs btn-secondary" title="تأخير" onclick="ocrMoveImage(${idx}, 1)" ${s.busy || idx === imgCount - 1 ? 'disabled' : ''}>←</button>
+                    <button type="button" class="btn btn-xs btn-danger" title="حذف الصورة" onclick="ocrRemoveImage(${idx})" ${s.busy ? 'disabled' : ''}>×</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="triggerOcrRecognition(false)" ${s.busy ? 'disabled' : ''}>
+          ${s.busy ? '⏳ جاري قراءة الصور...' : imgCount > 1 ? `🔍 قراءة جميع الصور (${imgCount}) تلقائياً (مجاني)` : '🔍 قراءة الصورة تلقائياً (مجاني)'}
+        </button>
+        ${
+          hasGeminiKey
+            ? `<button type="button" class="btn btn-gold" onclick="triggerOcrRecognition(true)" ${s.busy ? 'disabled' : ''}>✨ قراءة ذكية ${imgCount > 1 ? `(${imgCount})` : '(خط يد)'}</button>`
+            : ''
+        }
+      </div>
+    `;
+
   openModal(
-    '📷 الاستيراد الذكي من صورة / نص',
+    '📷 الاستيراد الذكي من صور / نص',
     `
     <div class="segmented" style="margin-bottom:10px;">
-      <button type="button" class="seg-btn ${s.tab === 'names' ? 'active' : ''}" onclick="ocrModalState.tab='names'; ocrReParseCurrentText()">1. استيراد أسماء الطلاب</button>
-      <button type="button" class="seg-btn ${s.tab === 'grades' ? 'active' : ''}" onclick="ocrModalState.tab='grades'; ocrReParseCurrentText()">2. توزيع الدرجات من صورة</button>
+      <button type="button" class="seg-btn ${s.tab === 'names' ? 'active' : ''}" onclick="ocrModalState.tab='names'; ocrModalState.showQuickAddCol=false; ocrReParseCurrentText()">1. استيراد أسماء الطلاب</button>
+      <button type="button" class="seg-btn ${s.tab === 'grades' ? 'active' : ''}" onclick="ocrModalState.tab='grades'; ocrReParseCurrentText()">2. توزيع الدرجات من صور</button>
     </div>
 
     ${
@@ -553,55 +679,31 @@ function renderPhotoImportModal() {
         <div class="form-group">
           <label class="form-label">الخانة المستهدفة في سجل الدرجات</label>
           <div style="display:flex; gap:6px;">
-            <select class="select" style="flex:1;" onchange="ocrModalState.columnId = this.value; renderPhotoImportModal()">
+            <select id="ocr-target-col-select" class="select" style="flex:1;" onchange="ocrModalState.columnId = this.value; renderPhotoImportModal()">
               ${cols.map((col) => `<option value="${col.id}" ${col.id === s.columnId ? 'selected' : ''}>${escapeHTML(col.name)} (العظمى: ${col.maxScore})</option>`).join('')}
             </select>
-            <button type="button" class="btn btn-sm btn-secondary" onclick="openColumnModal('${cls?.id || ''}')">+ خانة</button>
+            <button type="button" id="btn-ocr-quick-add-col" class="btn btn-sm ${s.showQuickAddCol ? 'btn-primary' : 'btn-secondary'}" onclick="ocrToggleQuickAddCol()">+ خانة جديدة</button>
           </div>
+          ${quickColBoxHtml}
         </div>
       `
           : ''
       }
 
-      <label class="upload-dropzone">
-        <input type="file" accept="image/*" hidden onchange="handleOcrImageFileChange(event)" />
-        <div style="font-size:1.5rem; margin-bottom:2px;">📸</div>
-        <div style="font-weight:800; font-size:0.84rem; color:var(--primary);">
-          ${s.imageDataUrl ? 'اضغط لتغيير الصورة (كاميرا أو معرض الصور)' : (s.tab === 'names' ? 'التقط صورة قائمة الأسماء أو اخترها من الهاتف' : 'التقط صورة ورقة الدرجات أو اخترها من الهاتف')}
-        </div>
-        <div class="item-meta">يفضّل تصوير الورقة بإضاءة واضحة وبشكل مستقيم لأعلى دقة قراءة</div>
-        ${s.imageDataUrl ? `<img src="${s.imageDataUrl}" alt="معاينة الصورة" class="ocr-preview-img" />` : ''}
-      </label>
-
-      ${
-        s.imageDataUrl
-          ? `
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
-          <button type="button" class="btn btn-primary" style="flex:1;" onclick="triggerOcrRecognition(false)" ${s.busy ? 'disabled' : ''}>
-            ${s.busy ? '⏳ جاري القراءة...' : '🔍 قراءة الصورة تلقائياً (مجاني)'}
-          </button>
-          ${
-            hasGeminiKey
-              ? `<button type="button" class="btn btn-gold" onclick="triggerOcrRecognition(true)" ${s.busy ? 'disabled' : ''}>✨ قراءة ذكية (خط يد)</button>`
-              : ''
-          }
-        </div>
-      `
-          : ''
-      }
+      ${imagesSectionHtml}
 
       ${
         s.busy
           ? `
         <div class="ocr-progress-box">
-          <div>${escapeHTML(s.progressMsg || 'جاري قراءة الصورة...')} (${s.progressPct}%)</div>
+          <div class="ocr-progress-label">${escapeHTML(s.progressMsg || 'جاري قراءة الصور...')} (${s.progressPct}%)</div>
           <div class="ocr-progress-track"><div class="ocr-progress-fill" style="width:${s.progressPct}%;"></div></div>
         </div>
       `
           : ''
       }
 
-      <details style="margin-bottom:10px;" ${!s.imageDataUrl || s.rawText ? 'open' : ''}>
+      <details style="margin-bottom:10px;" ${imgCount === 0 || s.rawText ? 'open' : ''}>
         <summary style="cursor:pointer; font-size:0.78rem; font-weight:800; color:var(--primary); margin-bottom:6px;">
           ✍️ أو الصق / عدّل النص مباشرة (من كاميرا الآيفون Live Text أو Google Lens أو واتساب)
         </summary>
@@ -626,53 +728,211 @@ function ocrChangeTargetClass(classId) {
   ocrReParseCurrentText();
 }
 
-async function handleOcrImageFileChange(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const { origDataUrl, processedDataUrl } = await preprocessImageForOcr(file);
-    ocrModalState.imageDataUrl = origDataUrl;
-    ocrModalState.processedDataUrl = processedDataUrl;
-    renderPhotoImportModal();
-    showToast('تم تحميل الصورة وتحسين وضوحها — اضغط "قراءة الصورة تلقائياً"', 'success');
-  } catch (err) {
-    showToast(err?.message || 'تعذر قراءة ملف الصورة', 'error');
+function ocrToggleQuickAddCol() {
+  ocrModalState.showQuickAddCol = !ocrModalState.showQuickAddCol;
+  if (ocrModalState.showQuickAddCol) {
+    ocrModalState.quickColName = '';
+    ocrModalState.quickColMax = 10;
+    ocrModalState.quickColInclude = true;
+  }
+  renderPhotoImportModal();
+  if (ocrModalState.showQuickAddCol) {
+    setTimeout(() => document.getElementById('ocr-qcol-name')?.focus(), 40);
   }
 }
 
+function ocrPickQuickColPreset(name, max) {
+  ocrModalState.quickColName = name;
+  ocrModalState.quickColMax = max;
+  const nameEl = document.getElementById('ocr-qcol-name');
+  const maxEl = document.getElementById('ocr-qcol-max');
+  if (nameEl) nameEl.value = name;
+  if (maxEl) maxEl.value = max;
+  nameEl?.focus();
+}
+
+function ocrSaveQuickColumn() {
+  const s = ocrModalState;
+  const cls = state.classes.find((c) => c.id === s.classId);
+  if (!cls) return;
+  const nameInput = document.getElementById('ocr-qcol-name');
+  const maxInput = document.getElementById('ocr-qcol-max');
+  const inclInput = document.getElementById('ocr-qcol-incl');
+  const name = String(nameInput ? nameInput.value : s.quickColName || '').trim();
+  const maxScore = Math.max(1, Number(maxInput ? maxInput.value : s.quickColMax) || 10);
+  const includeInTotal = inclInput ? inclInput.checked : Boolean(s.quickColInclude);
+
+  if (!name) {
+    showToast('اكتب اسم الخانة أو اختر إحدى الخانات الجاهزة أولاً', 'error');
+    nameInput?.focus();
+    return;
+  }
+
+  const stage =
+    typeof gradesStageTab !== 'undefined' && gradesStageTab && gradesStageTab !== 'all'
+      ? gradesStageTab
+      : typeof getColumnStage === 'function'
+        ? getColumnStage({ name })
+        : 'term1';
+  const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage };
+  cls.columns.push(newCol);
+  s.columnId = newCol.id;
+  s.showQuickAddCol = false;
+  s.quickColName = '';
+  saveState();
+  renderCurrentView();
+  renderPhotoImportModal();
+  showToast(`تمت إضافة خانة "${name}" (من ${maxScore}) واختيارها للتوزيع ✓`, 'success');
+}
+
+async function handleOcrImageFileChange(e) {
+  const files = Array.from(e.target.files || []).filter((f) => !f.type || f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+
+  let added = 0;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    try {
+      const { origDataUrl, processedDataUrl } = await preprocessImageForOcr(file);
+      ocrModalState.images.push({
+        id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: file.name || `صورة ${ocrModalState.images.length + 1}`,
+        origDataUrl,
+        processedDataUrl,
+        status: 'pending',
+        rawText: ''
+      });
+      added++;
+    } catch {
+      // Skip invalid image file while continuing with remaining valid images
+    }
+  }
+
+  if (added === 0) {
+    showToast('تعذر قراءة ملفات الصور المختارة', 'error');
+    return;
+  }
+
+  renderPhotoImportModal();
+  const total = ocrModalState.images.length;
+  showToast(
+    added === 1
+      ? `تم تحميل الصورة (الإجمالي: ${total}) — يمكنك إضافة صور أخرى أو اضغط "قراءة"`
+      : `تم تحميل (${added}) صور بنجاح (الإجمالي: ${total}) — اضغط "قراءة جميع الصور"`,
+    'success'
+  );
+}
+
+function ocrMoveImage(idx, dir) {
+  const imgs = ocrModalState.images;
+  const next = idx + dir;
+  if (idx < 0 || next < 0 || next >= imgs.length) return;
+  const [moved] = imgs.splice(idx, 1);
+  imgs.splice(next, 0, moved);
+  if (imgs.some((im) => im.rawText)) {
+    ocrModalState.rawText = imgs.map((im) => im.rawText).filter(Boolean).join('\n');
+    ocrReParseCurrentText(false);
+  } else {
+    renderPhotoImportModal();
+  }
+}
+
+function ocrRemoveImage(idx) {
+  const imgs = ocrModalState.images;
+  if (idx < 0 || idx >= imgs.length) return;
+  const [removed] = imgs.splice(idx, 1);
+  if (removed?.rawText) {
+    ocrModalState.rawText = imgs.map((im) => im.rawText).filter(Boolean).join('\n');
+    ocrReParseCurrentText(false);
+  } else {
+    renderPhotoImportModal();
+  }
+}
+
+function ocrClearImages() {
+  ocrModalState.images = [];
+  renderPhotoImportModal();
+}
+
 async function triggerOcrRecognition(useGemini = false) {
-  if (!ocrModalState.imageDataUrl || ocrModalState.busy) return;
+  const imgs = ocrModalState.images;
+  if (!imgs.length || ocrModalState.busy) return;
+  const total = imgs.length;
+  const apiKey = state.settings?.geminiApiKey?.trim() || '';
+  const runAi = Boolean(useGemini && apiKey);
+
   ocrModalState.busy = true;
-  ocrModalState.progressPct = 10;
-  ocrModalState.progressMsg = useGemini ? 'جاري التحليل الذكي بالذكاء الاصطناعي...' : 'جاري تجهيز محرّك القراءة العربية...';
+  ocrModalState.progressPct = 5;
+  ocrModalState.progressMsg = runAi
+    ? `جاري التحليل الذكي للصورة 1 من ${total}...`
+    : `جاري تجهيز محرّك القراءة العربية (${total} ${total === 1 ? 'صورة' : 'صور'})...`;
+  imgs.forEach((im) => {
+    im.status = 'pending';
+    im.rawText = '';
+  });
   renderPhotoImportModal();
 
+  let doneCount = 0;
+  let lastError = '';
+
   try {
-    let text = '';
-    if (useGemini && state.settings?.geminiApiKey?.trim()) {
-      text = await runGeminiVisionOcr(ocrModalState.imageDataUrl, ocrModalState.tab, state.settings.geminiApiKey);
-    } else {
-      text = await runBrowserTesseractOcr(ocrModalState.processedDataUrl || ocrModalState.imageDataUrl, (pct, msg) => {
-        ocrModalState.progressPct = pct;
-        ocrModalState.progressMsg = msg;
-        const fill = document.querySelector('.ocr-progress-fill');
-        const box = document.querySelector('.ocr-progress-box > div:first-child');
-        if (fill) fill.style.width = `${pct}%`;
-        if (box) box.textContent = `${msg} (${pct}%)`;
-      });
+    for (let i = 0; i < total; i++) {
+      const im = imgs[i];
+      im.status = 'reading';
+      ocrModalState.progressPct = Math.max(5, Math.round((i / total) * 100));
+      ocrModalState.progressMsg = runAi
+        ? `جاري التحليل الذكي للصورة ${i + 1} من ${total}...`
+        : `جاري قراءة الصورة ${i + 1} من ${total}...`;
+      renderPhotoImportModal();
+
+      try {
+        let text = '';
+        if (runAi) {
+          text = await runGeminiVisionOcr(im.origDataUrl, ocrModalState.tab, apiKey);
+        } else {
+          text = await runBrowserTesseractOcr(im.processedDataUrl || im.origDataUrl, (pct, msg) => {
+            const overallPct = Math.max(2, Math.min(99, Math.round(((i + pct / 100) / total) * 100)));
+            const fullMsg = total > 1 ? `صورة ${i + 1} من ${total}: ${msg}` : msg;
+            ocrModalState.progressPct = overallPct;
+            ocrModalState.progressMsg = fullMsg;
+            const fill = document.querySelector('.ocr-progress-fill');
+            const lbl = document.querySelector('.ocr-progress-label');
+            if (fill) fill.style.width = `${overallPct}%`;
+            if (lbl) lbl.textContent = `${fullMsg} (${overallPct}%)`;
+          });
+        }
+        im.rawText = String(text || '').trim();
+        im.status = 'done';
+        doneCount++;
+      } catch (err) {
+        im.status = 'error';
+        lastError = err?.message || 'تعذرت قراءة إحدى الصور';
+      }
     }
-    ocrModalState.rawText = text.trim();
+
+    const combined = imgs.map((im) => im.rawText).filter(Boolean).join('\n');
+    ocrModalState.rawText = combined;
     ocrModalState.busy = false;
+    ocrModalState.progressPct = 100;
     ocrReParseCurrentText(true);
-    if (!ocrModalState.rawText) {
-      showToast('لم يُعثر على نص واضح في الصورة — جرّب صورة أوضح أو الصق النص يدوياً', 'error');
+
+    if (doneCount === 0 && lastError) {
+      showToast(lastError, 'error');
+    } else if (!combined) {
+      showToast('لم يُعثر على نص واضح في الصور — جرّب صوراً أوضح أو الصق النص يدوياً', 'error');
     } else {
-      showToast('تمت قراءة الصورة بنجاح — راجع النتائج أدناه ثم اضغط اعتماد ✓', 'success');
+      showToast(
+        total > 1
+          ? `تمت قراءة (${doneCount}) من (${total}) صور ودمج النتائج بالترتيب — راجعها ثم اضغط اعتماد ✓`
+          : 'تمت قراءة الصورة بنجاح — راجع النتائج أدناه ثم اضغط اعتماد ✓',
+        'success'
+      );
     }
   } catch (err) {
     ocrModalState.busy = false;
     renderPhotoImportModal();
-    showToast(err?.message || 'تعذرت قراءة الصورة', 'error');
+    showToast(err?.message || 'تعذرت قراءة الصور', 'error');
   }
 }
 
