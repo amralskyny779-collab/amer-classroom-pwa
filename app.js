@@ -639,10 +639,10 @@ function applyCustomAppIcon() {
   if (avatar === lastAppliedIconDataUrl) return;
   lastAppliedIconDataUrl = avatar;
 
-  const iconHref = avatar || './icon.svg';
-  const iconType = avatar ? 'image/png' : 'image/svg+xml';
+  const iconHref = avatar || './icon-192.png';
+  const iconType = 'image/png';
 
-  const favLink = document.querySelector('link[rel="icon"]');
+  const favLink = document.querySelector('link[rel="icon"][type="image/png"]') || document.querySelector('link[rel="icon"]');
   if (favLink) {
     favLink.href = iconHref;
     favLink.type = iconType;
@@ -660,12 +660,14 @@ function applyCustomAppIcon() {
     }
     if (avatar) {
       const appTitle = state.settings?.appName || 'الأستاذ عامر عبدالله';
+      const baseScope = new URL('./', window.location.href).href;
       const dynManifest = {
+        id: baseScope,
         name: `${appTitle} — إدارة الصفوف والدرجات`,
         short_name: appTitle,
         description: 'تطبيق إدارة الصفوف الدراسية والدرجات والغياب والتحضير اليومي',
-        start_url: window.location.href.split('#')[0],
-        scope: './',
+        start_url: baseScope,
+        scope: baseScope,
         display: 'standalone',
         orientation: 'portrait',
         dir: 'rtl',
@@ -673,8 +675,8 @@ function applyCustomAppIcon() {
         background_color: '#f4f6f9',
         theme_color: '#1e3a5f',
         icons: [
-          { src: avatar, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: avatar, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          { src: avatar, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: avatar, sizes: '512x512', type: 'image/png', purpose: 'any' }
         ]
       };
       try {
@@ -683,7 +685,7 @@ function applyCustomAppIcon() {
         manifestLink.href = dynamicManifestBlobUrl;
       } catch {}
     } else {
-      manifestLink.href = './manifest.json';
+      manifestLink.href = './manifest.json?v=6';
     }
   }
 }
@@ -1288,6 +1290,8 @@ function renderHomeView() {
         </div>
       </div>
     </div>
+
+    <div id="home-install-banner-slot">${renderInstallPwaBannerHtml()}</div>
 
     <div class="home-search-wrap">
       <div class="search-box">
@@ -4838,16 +4842,21 @@ function openSettingsModal() {
 
     <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
     <div style="display:flex; flex-direction:column; gap:8px;">
+      ${
+        isAppInstalledStandalone()
+          ? ''
+          : '<button type="button" class="btn btn-emerald btn-block" onclick="triggerAppInstall()">📲 تثبيت التطبيق على واجهة الموبايل</button>'
+      }
       <button type="button" class="btn btn-secondary btn-block" onclick="exportBackupJson()">تصدير نسخة احتياطية كاملة (JSON)</button>
       <label class="btn btn-secondary btn-block" style="cursor:pointer;">
         استيراد نسخة احتياطية
         <input type="file" accept=".json" hidden onchange="importBackupJson(event)" />
       </label>
-      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v5)</button>
+      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v6)</button>
       <button type="button" class="btn btn-danger btn-block" onclick="clearAllClassroomData()">تصفير جميع البيانات (البدء من الصفر)</button>
     </div>
     <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); margin-top:10px; font-weight:700;">
-      النسخة الحالية: <strong>v5</strong> • الإدخال اليدوي السريع + محرك قراءة السجلات العراقية
+      النسخة الحالية: <strong>v6</strong> • تثبيت مباشر على الواجهة + الإدخال اليدوي + قراءة الصور
     </div>
   `
   );
@@ -4940,6 +4949,116 @@ function forceRefreshApp() {
     window.location.replace(`${base}?refresh=${Date.now()}`);
   });
 }
+
+/* ==========================================================================
+   تثبيت التطبيق على واجهة الموبايل (PWA Home Screen Install)
+   ========================================================================== */
+let deferredInstallPrompt = null;
+let installBannerDismissed = false;
+
+function isAppInstalledStandalone() {
+  try {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+function renderInstallPwaBannerHtml() {
+  if (isAppInstalledStandalone() || installBannerDismissed) return '';
+  const avatar = String(state.settings?.avatarDataUrl || '').trim();
+  const icoSrc = avatar || './icon-192.png';
+  const btnText = deferredInstallPrompt ? '📲 تثبيت الآن' : '📲 تثبيت بالواجهة';
+  return `
+    <div class="install-pwa-banner" id="install-pwa-banner">
+      <div class="install-pwa-banner-info">
+        <img src="${icoSrc}" alt="أيقونة التطبيق" class="install-pwa-banner-ico" />
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:0.82rem; color:var(--primary);">ثبّت البرنامج على واجهة الموبايل</div>
+          <div class="item-meta">يفتح كأيقونة تطبيق مستقلة ويعمل حتى بدون إنترنت</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+        <button type="button" id="btn-install-pwa" class="btn btn-xs btn-emerald" onclick="triggerAppInstall()">${btnText}</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="dismissInstallBanner()" aria-label="إخفاء">×</button>
+      </div>
+    </div>
+  `;
+}
+
+function refreshInstallBannerDom() {
+  const slot = document.getElementById('home-install-banner-slot');
+  if (slot) slot.innerHTML = renderInstallPwaBannerHtml();
+}
+
+function dismissInstallBanner() {
+  installBannerDismissed = true;
+  refreshInstallBannerDom();
+}
+
+async function triggerAppInstall() {
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        refreshInstallBannerDom();
+        showToast('جاري تثبيت التطبيق على واجهة الموبايل... ✓', 'success');
+        return;
+      }
+    } catch {
+      // Fall through to manual guide modal
+    }
+  }
+  openInstallGuideModal();
+}
+
+function openInstallGuideModal() {
+  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '');
+  openModal(
+    '📲 تثبيت البرنامج على واجهة الموبايل',
+    `
+    <div class="info-banner" style="margin-bottom:10px; font-size:0.78rem;">
+      💡 بعد التثبيت ستظهر أيقونة <strong>«أ. عامر عبدالله»</strong> على شاشة موبايلك الرئيسية مثل أي تطبيق عادي، ويشتغل بدون شريط المتصفح وحتى بدون إنترنت!
+    </div>
+
+    ${
+      isIOS
+        ? `
+      <strong style="display:block; font-size:0.84rem; color:var(--primary); margin-bottom:7px;">🍏 خطوات التثبيت على الآيفون (Safari):</strong>
+      <div class="install-guide-step"><span class="install-guide-num">1</span><div>افتح رابط البرنامج في متصفح <strong>Safari</strong> (سفاري).</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">2</span><div>اضغط زر <strong>المشاركة ⬆</strong> في أسفل الشاشة.</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">3</span><div>اختر <strong>«إضافة إلى الصفحة الرئيسية» (Add to Home Screen)</strong> ثم اضغط <strong>إضافة</strong>.</div></div>
+    `
+        : `
+      <strong style="display:block; font-size:0.84rem; color:var(--primary); margin-bottom:7px;">🤖 خطوات التثبيت على الأندرويد (Chrome):</strong>
+      <div class="install-guide-step"><span class="install-guide-num">1</span><div>تأكد أنك فاتح الرابط في متصفح <strong>Google Chrome</strong> (إذا فتحته من واتساب أو تيليجرام اضغط <strong>⋮</strong> ثم <strong>فتح في Chrome</strong> أولاً).</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">2</span><div>اضغط على <strong>الثلاث نقاط (⋮)</strong> أعلى يسار أو يمين متصفح Chrome.</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">3</span><div>اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong> ثم اضغط <strong>تثبيت</strong>.</div></div>
+    `
+    }
+
+    <button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" onclick="closeModal()">حسناً، فهمت ✓</button>
+  `
+  );
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installBannerDismissed = false;
+  refreshInstallBannerDom();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  refreshInstallBannerDom();
+  showToast('تم تثبيت البرنامج على واجهة الموبايل بنجاح ✓', 'success');
+});
 
 /* ==========================================================================
    Bootstrap
