@@ -35,8 +35,8 @@ let ocrModalState = {
 };
 
 const OCR_FALLBACK_COL_PRESETS = [
-  { name: 'الشهر الأول', max: 30 },
-  { name: 'الشهر الثاني', max: 30 },
+  { name: 'الشهر الأول', max: 60 },
+  { name: 'الشهر الثاني', max: 60 },
   { name: 'امتحان يومي', max: 10 },
   { name: 'الشفهي', max: 10 },
   { name: 'التحضير اليومي', max: 20 },
@@ -156,7 +156,9 @@ const OCR_HEADER_STOPWORDS = new Set([
   'اليومي', 'التحضير', 'التحضير اليومي', 'الشفهي', 'الغياب', 'الحضور',
   'المدرسه', 'المدرسة', 'الماده', 'المادة', 'السنه الدراسيه', 'العام الدراسي',
   'التوقيع', 'توقيع', 'الختم', 'الاداره', 'اداره المدرسه', 'مدير المدرسه', 'مدرس الماده',
-  'الاستاذ', 'ناجح', 'راسب', 'اعفاء', 'معفي', 'اليه', 'الله', 'تاريخ', 'التاريخ'
+  'الاستاذ', 'ناجح', 'راسب', 'اعفاء', 'معفي', 'اليه', 'الله', 'تاريخ', 'التاريخ',
+  'الشهر', 'شهر', 'الفصل', 'فصل', 'الاول', 'الثاني', 'الثالث', 'الثلاثي', 'الرباعي',
+  'العلمي', 'الادبي', 'الرابع', 'الخامس', 'السادس', 'السنوي', 'الالتزام', 'الطالب', 'الطالبه'
 ]);
 
 const OCR_HEADER_PHRASE_PATTERNS = [
@@ -241,6 +243,11 @@ function cleanExtractedStudentName(line) {
   if (multiLetterCount >= 2) {
     tokens = tokens.filter((t) => t.length >= 2);
   }
+
+  // Reject lines dominated by unknown 1-2 letter fragments (e.g. "اي اذ انا" or "ب رن")
+  const validTwoLetterParts = new Set(['بن', 'ام', 'أم', 'اب', 'أب', 'بو', 'طه', 'مي', 'ال']);
+  const tinyNoiseTokens = tokens.filter((t) => t.length <= 2 && !validTwoLetterParts.has(t)).length;
+  if (tinyNoiseTokens >= 2 && tinyNoiseTokens >= tokens.length / 2) return '';
 
   // Fix common OCR dotless-yaa variants on frequent Arabic given names (never alters مصطفى/مرتضى/هدى/يحيى)
   const dotlessYaaFix = { 'على': 'علي', 'مهدى': 'مهدي', 'هادى': 'هادي', 'سامى': 'سامي', 'رامى': 'رامي', 'فادى': 'فادي' };
@@ -504,11 +511,15 @@ function processOcrImageCanvas(origDataUrl, rotateDeg = 0, crop = null) {
           return;
         }
 
-        // Optimal resolution for Arabic LSTM (~300 DPI equivalent, 1600..2200px max dim)
+        // Optimal resolution for Arabic LSTM (~300 DPI equivalent; higher upscale for narrow cropped ledger columns)
+        const isCropped = hasCustomOcrCrop(safeCrop);
+        const targetMin = isCropped ? 1900 : 1600;
+        const targetMax = isCropped ? 2400 : 2200;
+        const maxScale = isCropped ? 3.6 : 2.6;
         const maxDim = Math.max(sw, sh);
         let scale = 1;
-        if (maxDim < 1600) scale = Math.min(2.6, 1600 / maxDim);
-        else if (maxDim > 2200) scale = 2200 / maxDim;
+        if (maxDim < targetMin) scale = Math.min(maxScale, targetMin / maxDim);
+        else if (maxDim > targetMax) scale = targetMax / maxDim;
 
         const W = Math.max(1, Math.round(sw * scale));
         const H = Math.max(1, Math.round(sh * scale));
@@ -972,6 +983,7 @@ function renderOcrCropEditorHtml() {
       </div>
 
       <div class="col-preset-chips" style="margin-bottom:8px;">
+        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.08, 0.04, 0.05, 0.66)">📒 أسماء سجل المدرس (أقصى اليمين)</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.12, 0.03, 0.05, 0.56)">📝 عمود الأسماء (يمين)</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.12, 0.02, 0.05, 0.04)">📊 الأسماء + الدرجات</button>
         <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0, 0, 0, 0)">📄 الصورة كاملة</button>

@@ -71,46 +71,65 @@ function getColumnStage(col) {
   return 'term1';
 }
 
+function isMonthlyExamColumn(col) {
+  if (!col) return false;
+  if (col.isMonthlyExam === true) return true;
+  if (col.isMonthlyExam === false) return false;
+  const n = String(col.name || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /الشهر\s*(الاول|الثاني|1|2)|شهر\s*(اول|ثاني|1|2)/.test(n);
+}
+
+function getCalcModeLabel(mode) {
+  if (mode === 'average') return 'نظام المعدل';
+  if (mode === 'sum') return 'نظام المجموع المباشر';
+  return 'معدل الشهرين (÷2) + اليومي والسلوك';
+}
+
 function getDefaultColumns() {
   return [
-    // الفصل الأول
-    { id: uid('col'), name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: uid('col'), name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
+    // الفصل الأول: (الشهر الأول 60 + الشهر الثاني 60) ÷ 2 = 60 + اليومي 20 + السلوك 20 = 100
+    { id: uid('col'), name: 'الشهر الأول (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: uid('col'), name: 'الشهر الثاني (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: uid('col'), name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: uid('col'), name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
     // نصف السنة
-    { id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
+    { id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
     // الفصل الثاني (نفس تفاصيل الفصل الأول)
-    { id: uid('col'), name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: uid('col'), name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
+    { id: uid('col'), name: 'الشهر الأول (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: uid('col'), name: 'الشهر الثاني (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: uid('col'), name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: uid('col'), name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
     // درجة آخر السنة
-    { id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
 }
 
 function getDefaultState() {
   const today = todayISO();
   const c1Cols = [
-    { id: 'c1_m1', name: 'الشهر الأول (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_m2', name: 'الشهر الثاني (ف1)', maxScore: 30, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_daily', name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_beh', name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1' },
-    { id: 'c1_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
-    { id: 'c1_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 30, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_daily', name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_t2_beh', name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2' },
-    { id: 'c1_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: 'c1_m1', name: 'الشهر الأول (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c1_m2', name: 'الشهر الثاني (ف1)', maxScore: 60, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c1_daily', name: 'التحضير اليومي (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: 'c1_beh', name: 'السلوك والالتزام (ف1)', maxScore: 20, includeInTotal: true, stage: 'term1', isMonthlyExam: false },
+    { id: 'c1_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
+    { id: 'c1_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c1_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 60, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c1_t2_daily', name: 'التحضير اليومي (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: 'c1_t2_beh', name: 'السلوك والالتزام (ف2)', maxScore: 20, includeInTotal: true, stage: 'term2', isMonthlyExam: false },
+    { id: 'c1_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
   const c2Cols = [
-    { id: 'c2_m1', name: 'الشهر الأول (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
-    { id: 'c2_m2', name: 'الشهر الثاني (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1' },
-    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' },
-    { id: 'c2_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
-    { id: 'c2_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2' },
-    { id: 'c2_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' }
+    { id: 'c2_m1', name: 'الشهر الأول (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c2_m2', name: 'الشهر الثاني (ف1)', maxScore: 100, includeInTotal: true, stage: 'term1', isMonthlyExam: true },
+    { id: 'c2_mid', name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false },
+    { id: 'c2_t2_m1', name: 'الشهر الأول (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c2_t2_m2', name: 'الشهر الثاني (ف2)', maxScore: 100, includeInTotal: true, stage: 'term2', isMonthlyExam: true },
+    { id: 'c2_final', name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false }
   ];
 
   return {
@@ -129,7 +148,8 @@ function getDefaultState() {
         id: 'cls_4sci',
         name: 'الرابع العلمي',
         subject: 'اللغة العربية',
-        calcMode: 'sum', // 'sum' | 'average'
+        calcMode: 'months_avg', // 'months_avg' | 'sum' | 'average'
+        _v4MonthlyMigrated: true,
         passPercent: 50,
         exemptionPercent: 90,
         sections: [
@@ -142,7 +162,8 @@ function getDefaultState() {
         id: 'cls_5sci',
         name: 'الخامس العلمي',
         subject: 'اللغة العربية',
-        calcMode: 'average',
+        calcMode: 'months_avg',
+        _v4MonthlyMigrated: true,
         passPercent: 50,
         exemptionPercent: 90,
         sections: [
@@ -162,7 +183,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 3,
         behaviorLogs: [{ id: 'bl1', date: today, type: 'positive', points: 2, note: 'مشاركة متميزة وإعراب صحيح' }],
-        scores: { c1_m1: 27, c1_m2: 29, c1_daily: 19, c1_beh: 20, c1_mid: 94, c1_t2_m1: 28, c1_t2_m2: 29, c1_t2_daily: 19, c1_t2_beh: 20 },
+        scores: { c1_m1: 54, c1_m2: 58, c1_daily: 19, c1_beh: 20, c1_mid: 94, c1_t2_m1: 56, c1_t2_m2: 58, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -174,7 +195,7 @@ function getDefaultState() {
         behaviorRating: 'جيد',
         behaviorPoints: 1,
         behaviorLogs: [],
-        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 16, c1_beh: 17, c1_mid: 78, c1_t2_m1: 23, c1_t2_m2: 24, c1_t2_daily: 17, c1_t2_beh: 18, c1_final: 82 },
+        scores: { c1_m1: 44, c1_m2: 48, c1_daily: 16, c1_beh: 17, c1_mid: 78, c1_t2_m1: 46, c1_t2_m2: 48, c1_t2_daily: 17, c1_t2_beh: 18, c1_final: 82 },
         notes: ''
       },
       {
@@ -186,7 +207,7 @@ function getDefaultState() {
         behaviorRating: 'مقبول',
         behaviorPoints: -1,
         behaviorLogs: [{ id: 'bl2', date: today, type: 'negative', points: -1, note: 'عدم إحضار دفتر القواعد' }],
-        scores: { c1_m1: 11, c1_m2: 12, c1_daily: 10, c1_beh: 12, c1_mid: 42, c1_t2_m1: 12, c1_t2_m2: 13, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 44 },
+        scores: { c1_m1: 22, c1_m2: 24, c1_daily: 10, c1_beh: 12, c1_mid: 42, c1_t2_m1: 24, c1_t2_m2: 26, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 44 },
         notes: 'يحتاج متابعة في القواعد'
       },
       {
@@ -198,7 +219,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 25, c1_m2: 26, c1_daily: 18, c1_beh: 19, c1_mid: 86, c1_t2_m1: 26, c1_t2_m2: 27, c1_t2_daily: 18, c1_t2_beh: 19, c1_final: 88 },
+        scores: { c1_m1: 50, c1_m2: 52, c1_daily: 18, c1_beh: 19, c1_mid: 86, c1_t2_m1: 52, c1_t2_m2: 54, c1_t2_daily: 18, c1_t2_beh: 19, c1_final: 88 },
         notes: ''
       },
       {
@@ -210,7 +231,7 @@ function getDefaultState() {
         behaviorRating: 'ممتاز',
         behaviorPoints: 2,
         behaviorLogs: [],
-        scores: { c1_m1: 28, c1_m2: 27, c1_daily: 19, c1_beh: 20, c1_mid: 92, c1_t2_m1: 28, c1_t2_m2: 28, c1_t2_daily: 19, c1_t2_beh: 20 },
+        scores: { c1_m1: 56, c1_m2: 54, c1_daily: 19, c1_beh: 20, c1_mid: 92, c1_t2_m1: 56, c1_t2_m2: 56, c1_t2_daily: 19, c1_t2_beh: 20 },
         notes: ''
       },
       {
@@ -222,7 +243,7 @@ function getDefaultState() {
         behaviorRating: 'يحتاج متابعة',
         behaviorPoints: -2,
         behaviorLogs: [],
-        scores: { c1_m1: 10, c1_m2: 14, c1_daily: 9, c1_beh: 11, c1_mid: 45, c1_t2_m1: 11, c1_t2_m2: 12, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 46 },
+        scores: { c1_m1: 20, c1_m2: 28, c1_daily: 9, c1_beh: 11, c1_mid: 45, c1_t2_m1: 22, c1_t2_m2: 24, c1_t2_daily: 10, c1_t2_beh: 11, c1_final: 46 },
         notes: ''
       },
       {
@@ -268,6 +289,10 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const def = getDefaultState();
     const classes = Array.isArray(parsed.classes) ? parsed.classes : def.classes;
+    const students = Array.isArray(parsed.students) ? parsed.students : def.students;
+    const seedStuIds = new Set(['s1', 's2', 's3', 's4', 's5', 's6']);
+    const seedMonthlyColIds = new Set(['c1_m1', 'c1_m2', 'c1_t2_m1', 'c1_t2_m2']);
+
     classes.forEach((cls) => {
       if (cls.exemptionPercent === undefined || cls.exemptionPercent === null) cls.exemptionPercent = 90;
       if (Array.isArray(cls.columns)) {
@@ -275,13 +300,34 @@ function loadState() {
           if (!col.stage) col.stage = getColumnStage(col);
         });
       }
+      // One-time v4 migration: adopt (Month 1 + Month 2) ÷ 2 + Daily (20) + Behavior (20) = 100
+      if (!cls._v4MonthlyMigrated) {
+        cls._v4MonthlyMigrated = true;
+        const monthlyCols = (cls.columns || []).filter((c) => isMonthlyExamColumn(c));
+        if ((cls.calcMode === 'sum' || !cls.calcMode) && monthlyCols.length >= 2) {
+          cls.calcMode = 'months_avg';
+          monthlyCols.forEach((col) => {
+            col.isMonthlyExam = true;
+            if (Number(col.maxScore) === 30) {
+              col.maxScore = 60;
+              if (seedMonthlyColIds.has(col.id)) {
+                students.forEach((st) => {
+                  if (seedStuIds.has(st.id) && st.scores && typeof st.scores[col.id] === 'number' && st.scores[col.id] <= 30) {
+                    st.scores[col.id] = st.scores[col.id] * 2;
+                  }
+                });
+              }
+            }
+          });
+        }
+      }
     });
     return {
       ...def,
       ...parsed,
       settings: { ...def.settings, ...(parsed.settings || {}) },
       classes,
-      students: Array.isArray(parsed.students) ? parsed.students : def.students,
+      students,
       dailyRecords: parsed.dailyRecords && typeof parsed.dailyRecords === 'object' ? parsed.dailyRecords : {}
     };
   } catch {
@@ -786,9 +832,80 @@ function classHasMultiTerms(cls) {
   });
 }
 
-function calcColsGroupScore(student, cols, mode = 'sum') {
+function getStageMonthlyAvgMeta(cls, stage) {
+  if (!cls || (cls.calcMode || 'months_avg') !== 'months_avg') {
+    return { active: false, monthsMax: 0, count: 0 };
+  }
+  if (stage !== 'term1' && stage !== 'term2') {
+    return { active: false, monthsMax: 0, count: 0 };
+  }
+  const cols = getColsForStage(cls, stage).filter((c) => c.includeInTotal !== false);
+  const monthlyCols = cols.filter((c) => isMonthlyExamColumn(c));
+  if (monthlyCols.length < 2) return { active: false, monthsMax: 0, count: monthlyCols.length };
+  const monthsMax = +(monthlyCols.reduce((a, c) => a + Math.max(1, Number(c.maxScore) || 60), 0) / monthlyCols.length).toFixed(1);
+  return { active: true, monthsMax, count: monthlyCols.length };
+}
+
+function calcColsGroupScore(student, cols, mode = 'months_avg') {
   const includedCols = (cols || []).filter((c) => c.includeInTotal !== false);
   const activeCols = includedCols.length ? includedCols : (cols || []);
+
+  if (mode === 'months_avg') {
+    const monthlyCols = activeCols.filter((c) => isMonthlyExamColumn(c));
+    if (monthlyCols.length >= 2) {
+      const otherCols = activeCols.filter((c) => !isMonthlyExamColumn(c));
+      const monthsMax = monthlyCols.reduce((a, c) => a + Math.max(1, Number(c.maxScore) || 60), 0) / monthlyCols.length;
+
+      let enteredCount = 0;
+      let monthlySum = 0;
+      let monthlyEntered = 0;
+      monthlyCols.forEach((col) => {
+        const raw = student?.scores?.[col.id];
+        if (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(Number(raw))) {
+          monthlySum += Number(raw);
+          monthlyEntered++;
+          enteredCount++;
+        }
+      });
+
+      let otherMax = 0;
+      let otherSum = 0;
+      otherCols.forEach((col) => {
+        otherMax += Math.max(1, Number(col.maxScore) || 100);
+        const raw = student?.scores?.[col.id];
+        if (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(Number(raw))) {
+          otherSum += Number(raw);
+          enteredCount++;
+        }
+      });
+
+      const totalMax = +(monthsMax + otherMax).toFixed(1);
+      const monthsAvg = monthlyEntered > 0 ? +(monthlySum / monthlyEntered).toFixed(1) : null;
+      if (enteredCount === 0) {
+        return {
+          enteredCount: 0,
+          score: null,
+          max: totalMax,
+          percent: null,
+          monthsAvg: null,
+          monthsMax: +monthsMax.toFixed(1),
+          hasMonthlyAvg: true
+        };
+      }
+
+      const totalScore = +((monthsAvg !== null ? monthsAvg : 0) + otherSum).toFixed(1);
+      const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+      return {
+        enteredCount,
+        score: totalScore,
+        max: totalMax,
+        percent: pct,
+        monthsAvg,
+        monthsMax: +monthsMax.toFixed(1),
+        hasMonthlyAvg: true
+      };
+    }
+  }
 
   let enteredCount = 0;
   let sumScores = 0;
@@ -808,15 +925,15 @@ function calcColsGroupScore(student, cols, mode = 'sum') {
   });
 
   if (enteredCount === 0 || activeCols.length === 0) {
-    return { enteredCount: 0, score: null, max: mode === 'average' ? 100 : sumMax, percent: null };
+    return { enteredCount: 0, score: null, max: mode === 'average' ? 100 : sumMax, percent: null, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
   }
 
   if (mode === 'average') {
     const avgPct = pctSum / enteredCount;
-    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct) };
+    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct), monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
   }
   const pct = sumMax > 0 ? Math.round((sumScores / sumMax) * 100) : 0;
-  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct };
+  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
 }
 
 function getGradeLabel(percent, passPct, isExempt) {
@@ -846,7 +963,7 @@ function getStatusBadgeMeta(calc) {
 function calcStudentTotals(student, cls, stageFilter = 'overall') {
   const passPct = Number(cls?.passPercent ?? 50);
   const exemptPct = Number(cls?.exemptionPercent ?? 90);
-  const mode = cls?.calcMode || 'sum';
+  const mode = cls?.calcMode || 'months_avg';
   const multiTerm = classHasMultiTerms(cls);
 
   const t1 = calcColsGroupScore(student, getColsForStage(cls, 'term1'), mode);
@@ -869,6 +986,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
         status: 'pending',
         isExempt: false,
         gradeLabel: 'غير مكتمل',
+        monthsAvg: stRes.monthsAvg,
+        monthsMax: stRes.monthsMax,
+        hasMonthlyAvg: Boolean(stRes.hasMonthlyAvg),
         term1Score: t1.score,
         term1Pct: t1.percent,
         midyearPct: mid.percent,
@@ -888,6 +1008,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status,
       isExempt,
       gradeLabel: getGradeLabel(stRes.percent, passPct, isExempt),
+      monthsAvg: stRes.monthsAvg,
+      monthsMax: stRes.monthsMax,
+      hasMonthlyAvg: Boolean(stRes.hasMonthlyAvg),
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: mid.percent,
@@ -910,6 +1033,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
         status: 'pending',
         isExempt: false,
         gradeLabel: 'غير مكتمل',
+        monthsAvg: allRes.monthsAvg,
+        monthsMax: allRes.monthsMax,
+        hasMonthlyAvg: Boolean(allRes.hasMonthlyAvg),
         term1Score: t1.score,
         term1Pct: t1.percent,
         midyearPct: null,
@@ -929,6 +1055,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status,
       isExempt,
       gradeLabel: getGradeLabel(allRes.percent, passPct, isExempt),
+      monthsAvg: allRes.monthsAvg,
+      monthsMax: allRes.monthsMax,
+      hasMonthlyAvg: Boolean(allRes.hasMonthlyAvg),
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: null,
@@ -953,6 +1082,9 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
       status: 'pending',
       isExempt: false,
       gradeLabel: 'غير مكتمل',
+      monthsAvg: null,
+      monthsMax: 0,
+      hasMonthlyAvg: false,
       term1Score: t1.score,
       term1Pct: t1.percent,
       midyearPct: mid.percent,
@@ -1397,7 +1529,7 @@ function renderClassesView() {
                   <div class="item-top">
                     <div style="cursor:pointer;" onclick="selectClassAndFirstSection('${c.id}')">
                       <h3 class="item-title">${escapeHTML(c.name)}</h3>
-                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${c.calcMode === 'average' ? 'نظام المعدل' : 'نظام المجموع'} (النجاح ${c.passPercent ?? 50}% • الإعفاء ${c.exemptionPercent ?? 90}%)</div>
+                      <div class="item-meta">${escapeHTML(c.subject || state.settings.subject)} • ${clsCount} طالب • ${getCalcModeLabel(c.calcMode)} (النجاح ${c.passPercent ?? 50}% • الإعفاء ${c.exemptionPercent ?? 90}%)</div>
                     </div>
                     <div style="display:flex; gap:5px;">
                       <button type="button" class="btn btn-xs btn-secondary" onclick="openClassModal('${c.id}')">تعديل</button>
@@ -1537,8 +1669,9 @@ function openClassModal(classId = null) {
       <div class="form-group">
         <label class="form-label">طريقة حساب مجموع الفصل الواحد</label>
         <select name="calcMode" class="select">
-          <option value="sum" ${(!cls || cls.calcMode === 'sum') ? 'selected' : ''}>مجموع الخانات (مثلاً 30+30+20+20 = 100)</option>
-          <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات (من 100%)</option>
+          <option value="months_avg" ${(!cls || cls.calcMode === 'months_avg') ? 'selected' : ''}>معدل الشهرين (÷2) + اليومي والسلوك (60+60÷2 + 20+20 = 100)</option>
+          <option value="sum" ${cls?.calcMode === 'sum' ? 'selected' : ''}>مجموع الخانات المباشر بدون قسمة</option>
+          <option value="average" ${cls?.calcMode === 'average' ? 'selected' : ''}>معدل الخانات بالتساوي (من 100%)</option>
         </select>
       </div>
       <div class="form-row">
@@ -1562,7 +1695,8 @@ function saveClassForm(e, classId = '') {
   const fd = new FormData(e.target);
   const name = String(fd.get('name') || '').trim();
   const subject = String(fd.get('subject') || '').trim() || state.settings.subject;
-  const calcMode = fd.get('calcMode') === 'average' ? 'average' : 'sum';
+  const rawMode = String(fd.get('calcMode') || 'months_avg');
+  const calcMode = rawMode === 'average' ? 'average' : rawMode === 'sum' ? 'sum' : 'months_avg';
   const passPercent = Math.min(100, Math.max(1, Number(fd.get('passPercent')) || 50));
   const exemptionPercent = Math.min(100, Math.max(passPercent, Number(fd.get('exemptionPercent')) || 90));
   if (!name) return;
@@ -1588,6 +1722,7 @@ function saveClassForm(e, classId = '') {
       name,
       subject,
       calcMode,
+      _v4MonthlyMigrated: true,
       passPercent,
       exemptionPercent,
       sections,
@@ -1801,7 +1936,8 @@ function mirrorTerm1ToTerm2(classId, stayInManager = false) {
         name: newName,
         maxScore: col.maxScore,
         includeInTotal: col.includeInTotal !== false,
-        stage: 'term2'
+        stage: 'term2',
+        isMonthlyExam: isMonthlyExamColumn(col)
       });
       existingT2Names.add(normalizeSearchText(newName));
       added++;
@@ -1827,7 +1963,7 @@ function setupFullIraqiTerms(classId, stayInManager = false) {
   if (!cls) return;
   let added = 0;
   if (getColsForStage(cls, 'midyear').length === 0) {
-    cls.columns.push({ id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear' });
+    cls.columns.push({ id: uid('col'), name: 'نصف السنة', maxScore: 100, includeInTotal: true, stage: 'midyear', isMonthlyExam: false });
     added++;
   }
   if (getColsForStage(cls, 'term2').length === 0) {
@@ -1839,13 +1975,14 @@ function setupFullIraqiTerms(classId, stayInManager = false) {
         name: `${baseName} (ف2)`,
         maxScore: col.maxScore,
         includeInTotal: col.includeInTotal !== false,
-        stage: 'term2'
+        stage: 'term2',
+        isMonthlyExam: isMonthlyExamColumn(col)
       });
       added++;
     });
   }
   if (getColsForStage(cls, 'final').length === 0) {
-    cls.columns.push({ id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final' });
+    cls.columns.push({ id: uid('col'), name: 'درجة آخر السنة', maxScore: 100, includeInTotal: true, stage: 'final', isMonthlyExam: false });
     added++;
   }
   saveState();
@@ -1872,6 +2009,7 @@ function renderGradesView() {
   const stageFilter = getActiveStageFilter(cls);
   const visibleCols = gradesStageTab === 'all' ? allCols : getColsForStage(cls, gradesStageTab);
   const showFinalSummaryCols = multiTerm && (gradesStageTab === 'final' || gradesStageTab === 'all');
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, gradesStageTab);
 
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const classAllStats = calcGroupPassStats(cls, 'all', stageFilter);
@@ -1897,7 +2035,13 @@ function renderGradesView() {
           </div>`
         : '';
 
-  const totalTableCols = 1 + (showFinalSummaryCols && gradesStageTab === 'final' ? 4 : 0) + visibleCols.length + (showFinalSummaryCols && gradesStageTab === 'all' ? 1 : 0) + 3;
+  const totalTableCols =
+    1 +
+    (showFinalSummaryCols && gradesStageTab === 'final' ? 4 : 0) +
+    visibleCols.length +
+    (monthlyAvgMeta.active ? 1 : 0) +
+    (showFinalSummaryCols && gradesStageTab === 'all' ? 1 : 0) +
+    3;
 
   el.innerHTML = `
     <div class="selector-bar">
@@ -1996,7 +2140,7 @@ function renderGradesView() {
                     <button type="button" class="gb-col-edit-btn" title="اضغط لتعديل أو حذف أو تحريك الخانة" onclick="openColumnModal('${cls.id}', '${col.id}')">
                       ${escapeHTML(col.name)} ✎
                     </button>
-                    <span class="gb-col-max">من ${col.maxScore}${gradesStageTab === 'all' ? ` • ${STAGE_SHORT_LABELS[getColumnStage(col)] || ''}` : ''}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
+                    <span class="gb-col-max">من ${col.maxScore}${monthlyAvgMeta.active && col.includeInTotal !== false && isMonthlyExamColumn(col) ? ' • ÷2' : ''}${gradesStageTab === 'all' ? ` • ${STAGE_SHORT_LABELS[getColumnStage(col)] || ''}` : ''}${col.includeInTotal === false ? ' • إضافي' : ''}</span>
                   </div>
                 </th>
               `
@@ -2005,6 +2149,7 @@ function renderGradesView() {
               <th class="gb-add-col-th">
                 <button type="button" class="gb-add-col-btn" title="إضافة خانة درجات جديدة" onclick="openColumnModal('${cls.id}')">+ خانة</button>
               </th>
+              ${monthlyAvgMeta.active ? `<th>معدل الشهرين<br/><span class="gb-col-max">(÷2) من ${monthlyAvgMeta.monthsMax}</span></th>` : ''}
               ${showFinalSummaryCols && gradesStageTab === 'all' ? '<th>السعي<br/><span class="gb-col-max">السنوي</span></th>' : ''}
               <th>${totalLabel}</th>
               <th>النتيجة</th>
@@ -2062,6 +2207,7 @@ function renderGradesView() {
                       })
                       .join('')}
                     <td class="gb-add-col-td">·</td>
+                    ${monthlyAvgMeta.active ? `<td id="gb-mavg-${s.id}" class="gb-calc-cell"><strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong></td>` : ''}
                     ${showFinalSummaryCols && gradesStageTab === 'all' ? `<td id="gb-sai-${s.id}" class="gb-calc-cell ${c.isExempt ? 'gb-sai-exempt' : ''}"><strong>${c.saiScore !== null ? c.saiScore : '-'}</strong></td>` : ''}
                     <td id="gb-tot-${s.id}" class="gb-total-cell">${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</td>
                     <td id="gb-res-${s.id}"><span class="badge ${sm.badgeCls}">${sm.label}${c.percent !== null ? ` ${c.percent}%` : ''}</span></td>
@@ -2080,7 +2226,7 @@ function renderGradesView() {
         </table>
       </div>
       <div class="item-meta" style="text-align:center;">
-        💡 اضغط <strong>✎</strong> بجانب اسم الطالب لتعديل اسمه فوراً، أو تنقّل بين <strong>الفصل الأول / نصف السنة / الفصل الثاني / آخر السنة</strong>، واضغط <strong>Enter</strong> للانتقال للطالب التالي.
+        💡 ${monthlyAvgMeta.active ? 'تُحسب درجة الشهرين تلقائياً: <strong>(الشهر الأول + الشهر الثاني) ÷ 2</strong> ثم يُضاف لها التحضير اليومي والسلوك = <strong>100</strong> • ' : ''}اضغط <strong>✎</strong> بجانب اسم الطالب لتعديل اسمه، واضغط <strong>Enter</strong> للانتقال للطالب التالي.
       </div>
     `
     }
@@ -2199,12 +2345,16 @@ function handleInlineScoreInput(studentId, colId, inputEl, colMax) {
   const c = calcStudentTotals(s, cls, stageFilter);
   const sm = getStatusBadgeMeta(c);
   const rowEl = document.getElementById(`gb-row-${s.id}`);
+  const mavgEl = document.getElementById(`gb-mavg-${s.id}`);
   const saiEl = document.getElementById(`gb-sai-${s.id}`);
   const totEl = document.getElementById(`gb-tot-${s.id}`);
   const resEl = document.getElementById(`gb-res-${s.id}`);
   if (rowEl) {
     rowEl.classList.remove('gb-row-pass', 'gb-row-fail', 'gb-row-exempt');
     if (sm.rowCls) rowEl.classList.add(sm.rowCls);
+  }
+  if (mavgEl) {
+    mavgEl.innerHTML = `<strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong>`;
   }
   if (saiEl) {
     saiEl.innerHTML = `<strong>${c.saiScore !== null ? c.saiScore : '-'}</strong>`;
@@ -2238,25 +2388,27 @@ function handleGradeKeyNav(e, rowIdx, colIdx) {
 }
 
 const GRADE_COLUMN_PRESETS = [
-  { name: 'الشهر الأول (ف1)', max: 30, stage: 'term1' },
-  { name: 'الشهر الثاني (ف1)', max: 30, stage: 'term1' },
-  { name: 'امتحان يومي', max: 10, stage: 'term1' },
-  { name: 'الشفهي', max: 10, stage: 'term1' },
-  { name: 'الواجبات', max: 10, stage: 'term1' },
-  { name: 'التحضير اليومي', max: 20, stage: 'term1' },
-  { name: 'نصف السنة', max: 100, stage: 'midyear' },
-  { name: 'الشهر الأول (ف2)', max: 30, stage: 'term2' },
-  { name: 'الشهر الثاني (ف2)', max: 30, stage: 'term2' },
-  { name: 'درجة آخر السنة', max: 100, stage: 'final' }
+  { name: 'الشهر الأول (ف1)', max: 60, stage: 'term1', isMonthlyExam: true },
+  { name: 'الشهر الثاني (ف1)', max: 60, stage: 'term1', isMonthlyExam: true },
+  { name: 'امتحان يومي', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'الشفهي', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'الواجبات', max: 10, stage: 'term1', isMonthlyExam: false },
+  { name: 'التحضير اليومي', max: 20, stage: 'term1', isMonthlyExam: false },
+  { name: 'نصف السنة', max: 100, stage: 'midyear', isMonthlyExam: false },
+  { name: 'الشهر الأول (ف2)', max: 60, stage: 'term2', isMonthlyExam: true },
+  { name: 'الشهر الثاني (ف2)', max: 60, stage: 'term2', isMonthlyExam: true },
+  { name: 'درجة آخر السنة', max: 100, stage: 'final', isMonthlyExam: false }
 ];
 
-function fillColumnPreset(name, max, stage = '') {
+function fillColumnPreset(name, max, stage = '', isMonthly = false) {
   const nEl = document.getElementById('col-name-input');
   const mEl = document.getElementById('col-max-input');
   const sEl = document.getElementById('col-stage-select');
+  const moEl = document.getElementById('chk-col-monthly');
   if (nEl) nEl.value = name;
   if (mEl) mEl.value = max;
   if (sEl && stage) sEl.value = stage;
+  if (moEl) moEl.checked = Boolean(isMonthly);
   nEl?.focus();
 }
 
@@ -2277,7 +2429,7 @@ function openColumnModal(classId, colId = null) {
         <label class="form-label">خانات جاهزة (اضغط للتعبئة السريعة):</label>
         <div class="col-preset-chips">
           ${GRADE_COLUMN_PRESETS.map(
-            (p) => `<button type="button" class="col-preset-chip" onclick="fillColumnPreset('${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}')">${escapeHTML(p.name)} (${p.max})</button>`
+            (p) => `<button type="button" class="col-preset-chip" onclick="fillColumnPreset('${escapeHTML(p.name)}', ${p.max}, '${p.stage || defaultStage}', ${Boolean(p.isMonthlyExam)})">${escapeHTML(p.name)} (${p.max})</button>`
           ).join('')}
         </div>
       </div>
@@ -2307,6 +2459,10 @@ function openColumnModal(classId, colId = null) {
       <div class="form-group" style="display:flex; align-items:center; gap:8px;">
         <input type="checkbox" id="chk-col-incl" name="includeInTotal" ${!col || col.includeInTotal !== false ? 'checked' : ''} />
         <label for="chk-col-incl" style="font-size:0.84rem; font-weight:700;">تدخل هذه الخانة في حساب المجموع النهائي والنجاح</label>
+      </div>
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="chk-col-monthly" name="isMonthlyExam" ${col && isMonthlyExamColumn(col) ? 'checked' : ''} />
+        <label for="chk-col-monthly" style="font-size:0.8rem; font-weight:700; color:var(--primary);">امتحان شهري (يُجمع مع الشهر الآخر ويُقسم على 2)</label>
       </div>
       <button type="submit" class="btn btn-primary btn-block">${col ? 'حفظ تعديل الخانة' : '+ إضافة الخانة للسجل'}</button>
     </form>
@@ -2501,6 +2657,7 @@ function saveColumnForm(e, classId, colId = '') {
   const maxScore = Math.max(1, Number(fd.get('maxScore')) || 10);
   const stage = String(fd.get('stage') || (gradesStageTab !== 'all' ? gradesStageTab : 'term1'));
   const includeInTotal = Boolean(fd.get('includeInTotal'));
+  const isMonthlyExam = Boolean(fd.get('isMonthlyExam'));
   if (!name) return;
 
   if (colId) {
@@ -2510,10 +2667,11 @@ function saveColumnForm(e, classId, colId = '') {
       col.maxScore = maxScore;
       col.stage = STAGE_SHORT_LABELS[stage] ? stage : 'term1';
       col.includeInTotal = includeInTotal;
+      col.isMonthlyExam = isMonthlyExam;
     }
     showToast('تم تعديل الخانة وإعادة حساب المجاميع ✓', 'success');
   } else {
-    const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1' };
+    const newCol = { id: uid('col'), name, maxScore, includeInTotal, stage: STAGE_SHORT_LABELS[stage] ? stage : 'term1', isMonthlyExam };
     cls.columns.push(newCol);
     if (typeof ocrModalState !== 'undefined') ocrModalState.columnId = newCol.id;
     showToast(`تمت إضافة خانة "${name}" بنجاح ✓`, 'success');
@@ -3275,6 +3433,7 @@ function printGradebookSheet(stageOverride = null) {
   const multiTerm = classHasMultiTerms(cls);
   const stageFilter = !multiTerm || activeTab === 'final' || activeTab === 'all' ? 'overall' : activeTab;
   const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, activeTab);
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const secLabel = gradesSectionFilter === 'all' ? 'جميع الشعب' : (cls.sections.find((s) => s.id === gradesSectionFilter)?.name || '');
   const stageLabel = STAGE_LABELS[activeTab] || 'السجل الكامل';
@@ -3301,6 +3460,7 @@ function printGradebookSheet(stageOverride = null) {
             ${gradesSectionFilter === 'all' ? '<th>الشعبة</th>' : ''}
             ${multiTerm && activeTab === 'final' ? '<th>ف1</th><th>نصف السنة</th><th>ف2</th><th>السعي السنوي</th>' : ''}
             ${cols.map((c) => `<th>${escapeHTML(c.name)}<br/><small>(${c.maxScore})</small></th>`).join('')}
+            ${monthlyAvgMeta.active ? `<th>معدل الشهرين<br/><small>(÷2 من ${monthlyAvgMeta.monthsMax})</small></th>` : ''}
             ${multiTerm && activeTab === 'all' ? '<th>السعي</th>' : ''}
             <th>${stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع')}</th>
             <th>النتيجة</th>
@@ -3323,6 +3483,7 @@ function printGradebookSheet(stageOverride = null) {
                   ${gradesSectionFilter === 'all' ? `<td>${escapeHTML(row.sectionName)}</td>` : ''}
                   ${multiTerm && activeTab === 'final' ? `<td>${c.term1Pct ?? '-'}</td><td>${c.midyearPct ?? '-'}</td><td>${c.term2Pct ?? '-'}</td><td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   ${cols.map((col) => `<td>${formatScore(s.scores?.[col.id])}</td>`).join('')}
+                  ${monthlyAvgMeta.active ? `<td><strong>${c.monthsAvg !== null ? formatScore(c.monthsAvg) : '-'}</strong></td>` : ''}
                   ${multiTerm && activeTab === 'all' ? `<td><strong>${c.saiScore ?? '-'}</strong></td>` : ''}
                   <td><strong>${c.finalScore !== null ? `${formatScore(c.finalScore)} / ${c.finalMax}` : '-'}</strong></td>
                   <td style="font-weight:800; color:${resClr};">${resTxt}</td>
@@ -3733,12 +3894,14 @@ function exportGradebookCSV(stageOverride = null) {
   if (!cls) return;
   const { activeTab, multiTerm, stageFilter, stageLabel } = resolveStageForExport(cls, stageOverride);
   const cols = activeTab === 'all' ? (cls.columns || []) : getColsForStage(cls, activeTab);
+  const monthlyAvgMeta = getStageMonthlyAvgMeta(cls, activeTab);
   const stats = calcGroupPassStats(cls, gradesSectionFilter, stageFilter);
   const headers = [
     'ت',
     'اسم الطالب',
     'الشعبة',
     ...cols.map((c) => `${c.name} (${c.maxScore})`),
+    ...(monthlyAvgMeta.active ? [`معدل الشهرين ÷2 (${monthlyAvgMeta.monthsMax})`] : []),
     ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? ['السعي السنوي'] : []),
     stageFilter === 'overall' && multiTerm ? 'الدرجة النهائية' : (cls.calcMode === 'average' ? 'المعدل' : 'المجموع'),
     'النسبة %',
@@ -3754,6 +3917,7 @@ function exportGradebookCSV(stageOverride = null) {
       r.student.name,
       r.sectionName,
       ...cols.map((c) => r.student.scores?.[c.id] ?? ''),
+      ...(monthlyAvgMeta.active ? [r.calc.monthsAvg ?? ''] : []),
       ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [r.calc.saiScore ?? ''] : []),
       r.calc.finalScore ?? '',
       r.calc.percent ?? '',
@@ -3767,6 +3931,7 @@ function exportGradebookCSV(stageOverride = null) {
     'ملخص الصف',
     '',
     ...cols.map(() => ''),
+    ...(monthlyAvgMeta.active ? [''] : []),
     ...(multiTerm && (activeTab === 'all' || activeTab === 'final') ? [''] : []),
     `نجاح: ${stats.pass} (${stats.passRate}%)`,
     `إعفاء: ${stats.exempt}`,
