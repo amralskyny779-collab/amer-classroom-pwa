@@ -1,10 +1,10 @@
-const CACHE_NAME = 'amer-classroom-pwa-v2';
+const CACHE_NAME = 'amer-classroom-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './ocr-import.js?v=2',
-  './app.js?v=2',
+  './styles.css?v=3',
+  './ocr-import.js?v=3',
+  './app.js?v=3',
   './manifest.json',
   './icon.svg'
 ];

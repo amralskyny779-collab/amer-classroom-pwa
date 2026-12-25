@@ -1,10 +1,12 @@
 /* ==========================================================================
    محرّك استيراد الأسماء وتوزيع الدرجات من الصور والنصوص — الأستاذ عامر عبدالله
-   يدعم:
-   1. القراءة التلقائية المجانية داخل المتصفح (Tesseract.js عربي + إنجليزي)
-   2. تحسين تباين الصورة تلقائياً عبر Canvas قبل القراءة
-   3. القراءة بالذكاء الاصطناعي الاختياري (Gemini Vision) لخط اليد
-   4. اللصق الذكي السريع من Google Lens / Live Text / واتساب / Excel
+   النسخة المحسّنة (v3) لدقة عالية في قراءة الكشوفات العربية:
+   1. معالجة متقدمة للصور قبل القراءة: إزالة الظلال (Integral Image)،
+      إزالة خطوط وتقاطعات الجداول، تدوير وقص عمود الأسماء، وتصدير PNG بدون فقد
+   2. محرّك Tesseract.js v5 بوضع اللغة العربية الصافية (ara + LSTM + PSM 4/6)
+      لمنع ظهور الرموز والخلط مع الحروف الإنجليزية
+   3. مُنقّي ذكي للأسماء العربية يزيل الترويسات والأرقام والرموز المشوّهة
+   4. دعم القراءة بالذكاء الاصطناعي (Gemini Vision) لخط اليد + اللصق الفوري
    ========================================================================== */
 
 let ocrScriptPromise = null;
@@ -16,12 +18,15 @@ let ocrModalState = {
   gradeMode: 'auto', // 'auto' | 'name_grade' | 'sequential'
   scoreColIndex: 0,
   maxScoreCols: 1,
-  images: [], // [{ id, name, origDataUrl, processedDataUrl, status: 'pending'|'reading'|'done'|'error', rawText: '' }]
+  images: [], // [{ id, name, origDataUrl, displayDataUrl, processedDataUrl, rotateDeg, crop, status, rawText }]
+  editingImageIdx: null,
+  cropDraft: { top: 0, right: 0, bottom: 0, left: 0, rotateDeg: 0, previewUrl: '' },
   showQuickAddCol: false,
   quickColName: '',
   quickColMax: 10,
   quickColInclude: true,
   rawText: '',
+  lastQualityWarning: '',
   busy: false,
   progressPct: 0,
   progressMsg: '',
@@ -39,6 +44,12 @@ const OCR_FALLBACK_COL_PRESETS = [
   { name: 'السعي السنوي', max: 100 }
 ];
 
+// Genuine Arabic/Iraqi letters only (excludes Arabic punctuation, digits, tatweel, Quranic symbols)
+const ARABIC_LETTER_CLASS = '\\u0621-\\u063A\\u0641-\\u064A\\u0671\\u067E\\u0686\\u0698\\u06A4\\u06A9\\u06AF\\u06CC';
+const ARABIC_LETTER_GLOBAL_RE = new RegExp(`[${ARABIC_LETTER_CLASS}]`, 'g');
+const NON_LETTER_SPACE_RE = new RegExp(`[^${ARABIC_LETTER_CLASS}a-zA-Z\\s]`, 'g');
+const LEADING_SERIAL_BEFORE_ARABIC_RE = new RegExp(`^\\s*\\d{1,3}\\s+(?=[${ARABIC_LETTER_CLASS}])`);
+
 function arabicDigitsToWestern(str) {
   const ar = '٠١٢٣٤٥٦٧٨٩';
   const fa = '۰۱۲۳۴۵۶۷۸۹';
@@ -52,12 +63,15 @@ function arabicDigitsToWestern(str) {
 
 function normalizeArabicName(str) {
   return arabicDigitsToWestern(str)
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // diacritics & tatweel
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/[ىئ]/g, 'ي')
     .replace(/ؤ/g, 'و')
-    .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, ' ')
+    .replace(/ک/g, 'ك')
+    .replace(/ی/g, 'ي')
+    .replace(NON_LETTER_SPACE_RE, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
@@ -107,7 +121,9 @@ function fuzzyMatchStudent(rawName, students) {
     if (tokens.length && sTokens.length) {
       let matchedTokens = 0;
       tokens.forEach((tk) => {
-        const hit = sTokens.some((stk) => stk === tk || (tk.length >= 3 && stk.length >= 3 && levenshteinDist(tk, stk) <= 1));
+        const hit = sTokens.some(
+          (stk) => stk === tk || (tk.length >= 3 && stk.length >= 3 && levenshteinDist(tk, stk) <= 1)
+        );
         if (hit) matchedTokens++;
       });
       const tokenRatio = matchedTokens / Math.max(tokens.length, sTokens.length);
@@ -130,25 +146,115 @@ function fuzzyMatchStudent(rawName, students) {
 }
 
 const OCR_HEADER_STOPWORDS = new Set([
-  'ت', 'الاسم', 'اسم', 'اسم الطالب', 'اسماء الطلاب', 'اسماء', 'التسلسل',
-  'الصف', 'الشعبه', 'الشعبة', 'الدرجه', 'الدرجة', 'الدرجات', 'المجموع',
-  'المعدل', 'النتيجه', 'النتيجة', 'الملاحظات', 'ملاحظات', 'السلوك',
-  'الشهر الاول', 'الشهر الثاني', 'نصف السنه', 'نصف السنة', 'اليومي',
-  'الغياب', 'المدرسه', 'المدرسة', 'الماده', 'المادة', 'السنه الدراسيه'
+  'ت', 'الاسم', 'اسم', 'اسم الطالب', 'اسم الطالب الثلاثي', 'اسم الطالبه', 'اسم الطالبه الثلاثي',
+  'الاسم الثلاثي', 'الاسم الرباعي', 'الاسم الكامل', 'اسم التلميذ', 'اسم التلميذه',
+  'اسماء الطلاب', 'اسماء الطالبات', 'اسماء', 'التسلسل', 'تسلسل',
+  'الصف', 'الشعبه', 'الشعبة', 'الدرجه', 'الدرجة', 'الدرجات', 'المجموع', 'المجموع الكلي',
+  'المجموع النهائي', 'المعدل', 'السعي', 'السعي السنوي', 'النتيجه', 'النتيجة',
+  'الملاحظات', 'ملاحظات', 'السلوك', 'الشهر الاول', 'الشهر الثاني', 'نصف السنه', 'نصف السنة',
+  'الفصل الاول', 'الفصل الثاني', 'اخر السنه', 'الامتحان النهائي', 'الدرجه النهائيه',
+  'اليومي', 'التحضير', 'التحضير اليومي', 'الشفهي', 'الغياب', 'الحضور',
+  'المدرسه', 'المدرسة', 'الماده', 'المادة', 'السنه الدراسيه', 'العام الدراسي',
+  'التوقيع', 'توقيع', 'الختم', 'الاداره', 'اداره المدرسه', 'مدير المدرسه', 'مدرس الماده',
+  'الاستاذ', 'ناجح', 'راسب', 'اعفاء', 'معفي', 'اليه', 'الله', 'تاريخ', 'التاريخ'
 ]);
 
+const OCR_HEADER_PHRASE_PATTERNS = [
+  /جمهوريه\s+العراق/,
+  /وزاره\s+التربيه/,
+  /المديريه\s+العامه/,
+  /اسم\s+الطالب|اسم\s+الطالبه|الاسم\s+الثلاث|الاسم\s+الرباع|اسم\s+التلميذ/,
+  /الشهر\s+الاول|الشهر\s+الثاني|نصف\s+السنه|الفصل\s+الاول|الفصل\s+الثاني/,
+  /(?:^|\s)(?:اعداديه|ثانويه|متوسطه|مدرسه)\s+/,
+  /الرابع\s+العلمي|الخامس\s+العلمي|السادس\s+العلمي|الرابع\s+الادبي|الخامس\s+الادبي|السادس\s+الادبي/,
+  /الاول\s+المتوسط|الثاني\s+المتوسط|الثالث\s+المتوسط|السادس\s+الابتدائي|الخامس\s+الابتدائي/,
+  /مدير\s+المدرس|اداره\s+المدرس|مدرس\s+الماد|العام\s+الدراس|السنه\s+الدراسي/,
+  /المجموع\s+الملاحظ|اليومي\s+السلوك|الدرجه\s+النهائي|السعي\s+السنوي|قائمه\s+اسماء|كشف\s+درجات/
+];
+
+function isOcrHeaderOrFooterLine(normText) {
+  if (!normText) return true;
+  if (OCR_HEADER_STOPWORDS.has(normText)) return true;
+  for (let i = 0; i < OCR_HEADER_PHRASE_PATTERNS.length; i++) {
+    if (OCR_HEADER_PHRASE_PATTERNS[i].test(normText)) return true;
+  }
+  // Reject lines whose tokens are almost all table header keywords (e.g. "الشهر الاول اليومي السلوك المجموع")
+  const tokens = normText.split(' ').filter(Boolean);
+  if (tokens.length >= 2) {
+    let headerTokenHits = 0;
+    tokens.forEach((tk) => {
+      if (OCR_HEADER_STOPWORDS.has(tk)) headerTokenHits++;
+    });
+    if (headerTokenHits / tokens.length >= 0.6) return true;
+  }
+  return false;
+}
+
 function cleanExtractedStudentName(line) {
-  let s = arabicDigitsToWestern(line || '').trim();
+  let s = arabicDigitsToWestern(line || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .trim();
   if (!s) return '';
-  // Remove leading serial numbers like "1-", "1.", "(1)", "1/", "01 "
-  s = s.replace(/^[\s\(\[\{]*\d{1,3}[\s\)\]\}\-\.\:\/،,]+/, '').trim();
+
+  // Remove leading serial numbers like "1-", "1.", "(1)", "1/", "01 ", "| 1 "
+  s = s.replace(/^[\s\(\[\{\|\-]*\d{1,3}[\s\)\]\}\-\.\:\/،,|]+/, '').trim();
+  s = s.replace(LEADING_SERIAL_BEFORE_ARABIC_RE, '').trim();
   // Remove trailing numbers / scores / punctuation
-  s = s.replace(/[\s\-\|\/،,:;]+\d+(\.\d+)?(\s*[\-\|\/،,:;]\s*\d+(\.\d+)?)*\s*$/, '').trim();
-  // Remove leftover symbols while preserving Arabic & Latin letters & spaces
-  s = s.replace(/[^\u0600-\u06FFa-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/[\s\-\|\/،,:;=_]+\d+(?:\.\d+)?(?:\s*[\-\|\/،,:;=_]*\s*\d+(?:\.\d+)?)*\s*$/, '').trim();
+  // Strip all remaining digits and non-letter symbols (keeps only genuine Arabic/Latin letters & spaces)
+  s = s.replace(/\d+/g, ' ').replace(NON_LETTER_SPACE_RE, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+
+  const arMatches = s.match(ARABIC_LETTER_GLOBAL_RE) || [];
+  const latMatches = s.match(/[a-zA-Z]/g) || [];
+
+  if (arMatches.length > 0) {
+    // Strip stray Latin OCR noise inside Arabic lines (e.g. "مصطفى lI أحمد" -> "مصطفى أحمد")
+    if (latMatches.length > 0) {
+      // If a line is overwhelmingly Latin noise with 1-2 stray Arabic dots, reject it completely
+      if (arMatches.length < 3 && latMatches.length >= arMatches.length * 2) return '';
+      s = s.replace(/[a-zA-Z]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+  } else {
+    // Pure non-Arabic line: only keep if it looks like a real Latin full name (2+ clean words, not OCR gibberish like "lI aJ")
+    const latWords = s.split(' ').filter(Boolean);
+    if (latWords.length < 2) return '';
+    const badLatin = latWords.some((w) => w.length < 2 || /[a-z][A-Z]/.test(w) || /(.)\1{2,}/.test(w));
+    if (badLatin || s.replace(/\s+/g, '').length < 5) return '';
+  }
+
+  let tokens = s.split(' ').filter(Boolean);
+  if (!tokens.length) return '';
+
+  // Detect gibberish lines made mostly of isolated 1-letter fragments (e.g. "بإسسى ه ل" or "ا ر ل و ت")
+  const oneLetterCount = tokens.filter((t) => t.length === 1).length;
+  const multiLetterCount = tokens.length - oneLetterCount;
+  if (multiLetterCount === 0 || (oneLetterCount >= 2 && oneLetterCount >= multiLetterCount)) {
+    return '';
+  }
+
+  // Strip stray 1-letter border/artifact tokens from edges (e.g. "ت مصطفى أحمد كريم" or "... جاسم و")
+  while (tokens.length > 1 && tokens[0].length === 1) tokens.shift();
+  while (tokens.length > 1 && tokens[tokens.length - 1].length === 1) tokens.pop();
+  // Also drop stray isolated 1-letter tokens inside if at least 2 multi-letter words remain
+  if (multiLetterCount >= 2) {
+    tokens = tokens.filter((t) => t.length >= 2);
+  }
+
+  // Fix common OCR dotless-yaa variants on frequent Arabic given names (never alters مصطفى/مرتضى/هدى/يحيى)
+  const dotlessYaaFix = { 'على': 'علي', 'مهدى': 'مهدي', 'هادى': 'هادي', 'سامى': 'سامي', 'رامى': 'رامي', 'فادى': 'فادي' };
+  tokens = tokens.map((t) => dotlessYaaFix[t] || t);
+
+  s = tokens.join(' ').trim();
   if (s.length < 3) return '';
+  // Reject unnatural repeated-character gibberish (e.g. "سسسس", "اااا")
+  if (/(.)\1{3,}/.test(s.replace(/\s+/g, ''))) return '';
+  // Reject very short single-word Arabic noise fragments (< 4 chars unless clearly multi-word)
+  if (tokens.length === 1 && s.length < 4) return '';
+
   const norm = normalizeArabicName(s);
-  if (OCR_HEADER_STOPWORDS.has(norm)) return '';
+  if (isOcrHeaderOrFooterLine(norm)) return '';
   return s;
 }
 
@@ -178,33 +284,54 @@ function parseStudentNamesFromText(rawText, existingStudents = []) {
 function parseGradesFromText(rawText, sectionStudents = [], preferredMode = 'auto', scoreColIndex = 0) {
   const lines = String(rawText || '')
     .split(/\r?\n/)
-    .map((l) => arabicDigitsToWestern(l).trim())
+    .map((l) => arabicDigitsToWestern(l).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim())
     .filter(Boolean);
 
-  const parsedLines = lines.map((line) => {
-    // Strip leading serial index like "1-" or "1." or "1)" when followed by name or another number
-    let work = line;
-    const hadSerialPrefix = /^\s*\d{1,3}\s*[\-\.\)\/،:]\s*/.test(work);
-    if (hadSerialPrefix) {
-      work = work.replace(/^\s*\d{1,3}\s*[\-\.\)\/،:]\s*/, '');
-    }
-    const numMatches = work.match(/\d+(?:\.\d+)?/g) || [];
-    let nums = numMatches.map((x) => Number(x)).filter((n) => !Number.isNaN(n));
-    // Extract Arabic/letter name portion
-    const namePart = work
-      .replace(/\d+(?:\.\d+)?/g, ' ')
-      .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const normName = normalizeArabicName(namePart);
-    const hasName = namePart.length >= 3 && !OCR_HEADER_STOPWORDS.has(normName);
+  const parsedLines = lines
+    .map((line) => {
+      // Strip leading serial index like "1-", "1.", "1)" or "1 مصطفى..." before extracting scores
+      let work = line;
+      const hadPunctSerial = /^\s*[\(\[\{\|]*\d{1,3}\s*[\-\.\)\]\}\/،:|]\s*/.test(work);
+      if (hadPunctSerial) {
+        work = work.replace(/^\s*[\(\[\{\|]*\d{1,3}\s*[\-\.\)\]\}\/،:|]\s*/, '');
+      } else if (LEADING_SERIAL_BEFORE_ARABIC_RE.test(work)) {
+        work = work.replace(LEADING_SERIAL_BEFORE_ARABIC_RE, '');
+      }
+      const hadSerialPrefix = hadPunctSerial || work !== line;
 
-    // If no name & 2+ numbers and first looks like serial (1..60) without explicit punctuation (e.g. "1  85")
-    if (!hasName && !hadSerialPrefix && nums.length === 2 && Number.isInteger(nums[0]) && nums[0] >= 1 && nums[0] <= sectionStudents.length + 5) {
-      nums = [nums[1]];
-    }
-    return { line, namePart: hasName ? namePart : '', nums };
-  });
+      const numMatches = work.match(/\d+(?:\.\d+)?/g) || [];
+      let nums = numMatches.map((x) => Number(x)).filter((n) => !Number.isNaN(n));
+
+      // Extract clean Arabic/letter name portion without stray Latin/symbol noise
+      const rawNamePart = work.replace(/\d+(?:\.\d+)?/g, ' ');
+      const cleanedName = cleanExtractedStudentName(rawNamePart);
+      const rawNorm = normalizeArabicName(rawNamePart);
+
+      // Skip table header/title lines even if they contain an academic year (e.g. "العام الدراسي 2026 - 2027")
+      if (rawNorm && isOcrHeaderOrFooterLine(rawNorm)) {
+        return null;
+      }
+      // Skip lines whose only numbers look like 4-digit calendar years
+      if (nums.length > 0 && nums.every((n) => Number.isInteger(n) && n >= 1990 && n <= 2099)) {
+        return null;
+      }
+
+      const hasName = Boolean(cleanedName);
+
+      // If no name & 2 numbers and first looks like serial (1..60) without punctuation (e.g. "1  85")
+      if (
+        !hasName &&
+        !hadSerialPrefix &&
+        nums.length === 2 &&
+        Number.isInteger(nums[0]) &&
+        nums[0] >= 1 &&
+        nums[0] <= sectionStudents.length + 5
+      ) {
+        nums = [nums[1]];
+      }
+      return { line, namePart: hasName ? cleanedName : '', nums };
+    })
+    .filter(Boolean);
 
   const rowsWithNums = parsedLines.filter((r) => r.nums.length > 0);
   const namedCount = rowsWithNums.filter((r) => r.namePart).length;
@@ -243,7 +370,6 @@ function parseGradesFromText(rawText, sectionStudents = [], preferredMode = 'aut
     rowsWithNums.forEach((r, idx) => {
       const val = r.nums[colIdx] !== undefined ? r.nums[colIdx] : r.nums[r.nums.length - 1];
       let match = r.namePart ? fuzzyMatchStudent(r.namePart, sectionStudents) : { student: null, confidence: 0 };
-      // Avoid duplicate auto-assignment if another unmatched student exists
       if (match.student && usedStudentIds.has(match.student.id)) {
         const remaining = sectionStudents.filter((s) => !usedStudentIds.has(s.id));
         const alt = r.namePart ? fuzzyMatchStudent(r.namePart, remaining) : { student: null, confidence: 0 };
@@ -272,67 +398,402 @@ function parseGradesFromText(rawText, sectionStudents = [], preferredMode = 'aut
   };
 }
 
+/* ==========================================================================
+   معالجة صور الوثائق والجداول قبل القراءة (إزالة الظلال + إزالة خطوط الجدول)
+   ========================================================================== */
+function clampCropRect(crop) {
+  const c = crop || {};
+  let top = Math.max(0, Math.min(0.85, Number(c.top) || 0));
+  let bottom = Math.max(0, Math.min(0.85, Number(c.bottom) || 0));
+  let left = Math.max(0, Math.min(0.85, Number(c.left) || 0));
+  let right = Math.max(0, Math.min(0.85, Number(c.right) || 0));
+  if (top + bottom > 0.88) bottom = Math.max(0, 0.88 - top);
+  if (left + right > 0.88) right = Math.max(0, 0.88 - left);
+  return { top, right, bottom, left };
+}
+
+function hasCustomOcrCrop(crop) {
+  if (!crop) return false;
+  return crop.top > 0.01 || crop.right > 0.01 || crop.bottom > 0.01 || crop.left > 0.01;
+}
+
+function drawRotatedToCanvas(img, rotateDeg) {
+  const deg = ((Number(rotateDeg) || 0) % 360 + 360) % 360;
+  const swap = deg === 90 || deg === 270;
+  const cw = Math.max(1, swap ? img.height : img.width);
+  const ch = Math.max(1, swap ? img.width : img.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(cw / 2, ch / 2);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
+  return canvas;
+}
+
+function renderRotatedPreviewDataUrl(origDataUrl, rotateDeg = 0) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onerror = () => resolve(origDataUrl);
+    img.onload = () => {
+      try {
+        const rot = drawRotatedToCanvas(img, rotateDeg);
+        const maxPreview = 720;
+        const scale = Math.min(1, maxPreview / Math.max(rot.width, rot.height, 1));
+        const pw = Math.max(1, Math.round(rot.width * scale));
+        const ph = Math.max(1, Math.round(rot.height * scale));
+        const prev = document.createElement('canvas');
+        prev.width = pw;
+        prev.height = ph;
+        prev.getContext('2d').drawImage(rot, 0, 0, pw, ph);
+        resolve(prev.toDataURL('image/jpeg', 0.86));
+      } catch {
+        resolve(origDataUrl);
+      }
+    };
+    img.src = origDataUrl;
+  });
+}
+
+function processOcrImageCanvas(origDataUrl, rotateDeg = 0, crop = null) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onerror = () =>
+      resolve({
+        origDataUrl,
+        displayDataUrl: origDataUrl,
+        processedDataUrl: origDataUrl,
+        width: 0,
+        height: 0
+      });
+    img.onload = () => {
+      try {
+        const safeCrop = clampCropRect(crop);
+        const rotCanvas = drawRotatedToCanvas(img, rotateDeg);
+        const rotW = rotCanvas.width;
+        const rotH = rotCanvas.height;
+
+        const sx = Math.round(rotW * safeCrop.left);
+        const sy = Math.round(rotH * safeCrop.top);
+        const sw = Math.max(12, Math.round(rotW * (1 - safeCrop.left - safeCrop.right)));
+        const sh = Math.max(12, Math.round(rotH * (1 - safeCrop.top - safeCrop.bottom)));
+
+        // Crisp thumbnail / color cropped preview (used in thumbnails & Gemini Vision)
+        const thumbMax = 640;
+        const tScale = Math.min(1, thumbMax / Math.max(sw, sh, 1));
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = Math.max(1, Math.round(sw * tScale));
+        thumbCanvas.height = Math.max(1, Math.round(sh * tScale));
+        thumbCanvas.getContext('2d').drawImage(rotCanvas, sx, sy, sw, sh, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        const displayDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.88);
+
+        // Tiny placeholder images (e.g. unit-test 64x48 fixtures) bypass heavy morphology
+        if (Math.max(sw, sh) <= 100) {
+          resolve({
+            origDataUrl,
+            displayDataUrl,
+            processedDataUrl: displayDataUrl,
+            width: sw,
+            height: sh
+          });
+          return;
+        }
+
+        // Optimal resolution for Arabic LSTM (~300 DPI equivalent, 1600..2200px max dim)
+        const maxDim = Math.max(sw, sh);
+        let scale = 1;
+        if (maxDim < 1600) scale = Math.min(2.6, 1600 / maxDim);
+        else if (maxDim > 2200) scale = 2200 / maxDim;
+
+        const W = Math.max(1, Math.round(sw * scale));
+        const H = Math.max(1, Math.round(sh * scale));
+
+        const workCanvas = document.createElement('canvas');
+        workCanvas.width = W;
+        workCanvas.height = H;
+        const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+        wCtx.fillStyle = '#ffffff';
+        wCtx.fillRect(0, 0, W, H);
+        wCtx.imageSmoothingEnabled = true;
+        wCtx.imageSmoothingQuality = 'high';
+        wCtx.drawImage(rotCanvas, sx, sy, sw, sh, 0, 0, W, H);
+
+        const imgData = wCtx.getImageData(0, 0, W, H);
+        const rgba = imgData.data;
+        const N = W * H;
+        const gray = new Float32Array(N);
+        const hist = new Uint32Array(256);
+
+        for (let i = 0, p = 0; i < N; i++, p += 4) {
+          const lum = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+          gray[i] = lum;
+          hist[Math.min(255, Math.max(0, lum | 0))]++;
+        }
+
+        // Detect dark-mode screenshots (e.g. WhatsApp dark theme: dark background + white text) and invert safely
+        let acc = 0;
+        let p5 = 0;
+        let p50 = 128;
+        let p95 = 255;
+        const t5 = N * 0.05;
+        const t50 = N * 0.5;
+        const t95 = N * 0.95;
+        for (let b = 0; b < 256; b++) {
+          const prevAcc = acc;
+          acc += hist[b];
+          if (prevAcc < t5 && acc >= t5) p5 = b;
+          if (prevAcc < t50 && acc >= t50) p50 = b;
+          if (prevAcc < t95 && acc >= t95) p95 = b;
+        }
+        if (p50 < 80 && p95 - p50 > 90 && p50 - p5 < 40) {
+          for (let i = 0; i < N; i++) gray[i] = 255 - gray[i];
+        }
+
+        // 1) 2D Integral Image for fast local background illumination & shadow removal
+        const stride = W + 1;
+        const integ = new Float64Array((H + 1) * stride);
+        for (let y = 0; y < H; y++) {
+          let rowSum = 0;
+          const rowOff = y * W;
+          const curInt = (y + 1) * stride;
+          const prevInt = y * stride;
+          for (let x = 0; x < W; x++) {
+            rowSum += gray[rowOff + x];
+            integ[curInt + x + 1] = integ[prevInt + x + 1] + rowSum;
+          }
+        }
+
+        const rad = Math.max(24, Math.min(64, Math.round(Math.min(W, H) * 0.045)));
+        const out = new Uint8Array(N);
+        const dark = new Uint8Array(N);
+        const contrastScale = 255 / (232 - 95);
+
+        for (let y = 0; y < H; y++) {
+          const y0 = y > rad ? y - rad : 0;
+          const y1 = y + rad + 1 < H ? y + rad + 1 : H;
+          const dy = y1 - y0;
+          const iy0 = y0 * stride;
+          const iy1 = y1 * stride;
+          const rowOff = y * W;
+
+          for (let x = 0; x < W; x++) {
+            const x0 = x > rad ? x - rad : 0;
+            const x1 = x + rad + 1 < W ? x + rad + 1 : W;
+            const sum = integ[iy1 + x1] - integ[iy0 + x1] - integ[iy1 + x0] + integ[iy0 + x0];
+            const localBg = sum / (dy * (x1 - x0));
+            const denom = localBg > 40 ? localBg : 40;
+            let norm = (gray[rowOff + x] / denom) * 255;
+            if (norm > 255) norm = 255;
+            let val = (norm - 95) * contrastScale;
+            if (val < 0) val = 0;
+            else if (val > 255) val = 255;
+            const u = val | 0;
+            out[rowOff + x] = u;
+            if (u < 210) dark[rowOff + x] = 1;
+          }
+        }
+
+        // 2) Two-pass table gridline & grid-intersection suppression (preserves all Arabic dots/strokes!)
+        const minHLen = Math.max(55, Math.round(W * 0.11));
+        const minVLen = Math.max(45, Math.round(H * 0.09));
+        const horizMask = new Uint8Array(N);
+        const vertMask = new Uint8Array(N);
+
+        for (let y = 0; y < H; y++) {
+          const rowOff = y * W;
+          let run = 0;
+          for (let x = 0; x <= W; x++) {
+            if (x < W && dark[rowOff + x]) {
+              run++;
+            } else {
+              if (run >= minHLen) {
+                for (let k = x - run; k < x; k++) horizMask[rowOff + k] = 1;
+              }
+              run = 0;
+            }
+          }
+        }
+
+        for (let x = 0; x < W; x++) {
+          let run = 0;
+          for (let y = 0; y <= H; y++) {
+            if (y < H && dark[y * W + x]) {
+              run++;
+            } else {
+              if (run >= minVLen) {
+                for (let k = y - run; k < y; k++) vertMask[k * W + x] = 1;
+              }
+              run = 0;
+            }
+          }
+        }
+
+        // Dilate horizontal gridlines vertically (+-2px) and vertical gridlines horizontally (+-2px)
+        const gridHHalo = new Uint8Array(N);
+        const gridVHalo = new Uint8Array(N);
+        for (let y = 0; y < H; y++) {
+          const rowOff = y * W;
+          for (let x = 0; x < W; x++) {
+            const idx = rowOff + x;
+            if (horizMask[idx]) {
+              const yA = y > 2 ? y - 2 : 0;
+              const yB = y + 2 < H ? y + 2 : H - 1;
+              for (let yy = yA; yy <= yB; yy++) gridHHalo[yy * W + x] = 1;
+            }
+            if (vertMask[idx]) {
+              const xA = x > 2 ? x - 2 : 0;
+              const xB = x + 2 < W ? x + 2 : W - 1;
+              for (let xx = xA; xx <= xB; xx++) gridVHalo[rowOff + xx] = 1;
+            }
+          }
+        }
+
+        const nonGridInk = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+          if (dark[i] && !gridHHalo[i] && !gridVHalo[i]) nonGridInk[i] = 1;
+        }
+
+        // Erase gridlines where they don't collide with non-grid text ink, AND always erase intersections
+        for (let y = 0; y < H; y++) {
+          const rowOff = y * W;
+          for (let x = 0; x < W; x++) {
+            const idx = rowOff + x;
+            let erase = false;
+
+            if (gridHHalo[idx]) {
+              if (gridVHalo[idx]) {
+                erase = true;
+              } else {
+                let touchesText = false;
+                for (let d = 3; d <= 6; d++) {
+                  if ((y >= d && nonGridInk[(y - d) * W + x]) || (y + d < H && nonGridInk[(y + d) * W + x])) {
+                    touchesText = true;
+                    break;
+                  }
+                }
+                if (!touchesText) erase = true;
+              }
+            }
+
+            if (!erase && gridVHalo[idx]) {
+              if (gridHHalo[idx]) {
+                erase = true;
+              } else {
+                let touchesText = false;
+                for (let d = 3; d <= 6; d++) {
+                  if ((x >= d && nonGridInk[rowOff + x - d]) || (x + d < W && nonGridInk[rowOff + x + d])) {
+                    touchesText = true;
+                    break;
+                  }
+                }
+                if (!touchesText) erase = true;
+              }
+            }
+
+            // Erase small intersection corners (+-3px around where horizontal & vertical grid halos meet)
+            if (!erase && dark[idx]) {
+              let nearH = false;
+              let nearV = false;
+              for (let d = -3; d <= 3; d++) {
+                const xx = x + d;
+                if (xx >= 0 && xx < W && gridHHalo[rowOff + xx]) nearH = true;
+                const yy = y + d;
+                if (yy >= 0 && yy < H && gridVHalo[yy * W + x]) nearV = true;
+              }
+              if (nearH && nearV) erase = true;
+            }
+
+            if (erase) out[idx] = 255;
+          }
+        }
+
+        // Clean thin outer edge shadow frame on uncropped photos
+        if (!hasCustomOcrCrop(safeCrop)) {
+          const edge = 6;
+          for (let y = 0; y < H; y++) {
+            const rowOff = y * W;
+            const isBorderY = y < edge || y >= H - edge;
+            for (let x = 0; x < W; x++) {
+              if (isBorderY || x < edge || x >= W - edge) {
+                out[rowOff + x] = 255;
+              }
+            }
+          }
+        }
+
+        for (let i = 0, p = 0; i < N; i++, p += 4) {
+          const u = out[i];
+          rgba[p] = u;
+          rgba[p + 1] = u;
+          rgba[p + 2] = u;
+          rgba[p + 3] = 255;
+        }
+        wCtx.putImageData(imgData, 0, 0);
+
+        // 3) Add generous 28px white margin padding + lossless PNG (zero JPEG dot artifacts!)
+        const pad = 28;
+        const padCanvas = document.createElement('canvas');
+        padCanvas.width = W + pad * 2;
+        padCanvas.height = H + pad * 2;
+        const pCtx = padCanvas.getContext('2d');
+        pCtx.fillStyle = '#ffffff';
+        pCtx.fillRect(0, 0, padCanvas.width, padCanvas.height);
+        pCtx.drawImage(workCanvas, pad, pad);
+
+        const processedDataUrl = padCanvas.toDataURL('image/png');
+        resolve({
+          origDataUrl,
+          displayDataUrl,
+          processedDataUrl,
+          width: padCanvas.width,
+          height: padCanvas.height
+        });
+      } catch {
+        resolve({
+          origDataUrl,
+          displayDataUrl: origDataUrl,
+          processedDataUrl: origDataUrl,
+          width: img.width || 0,
+          height: img.height || 0
+        });
+      }
+    };
+    img.src = origDataUrl;
+  });
+}
+
 function preprocessImageForOcr(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
     reader.onload = () => {
-      const origDataUrl = reader.result;
-      const img = new Image();
-      img.onerror = () => reject(new Error('ملف الصورة غير صالح'));
-      img.onload = () => {
-        try {
-          // Upscale small photos, cap huge photos to keep mobile RAM fast
-          const targetMaxW = 1900;
-          const targetMinW = 1200;
-          let scale = 1;
-          if (img.width < targetMinW) scale = Math.min(2.2, targetMinW / Math.max(1, img.width));
-          if (img.width * scale > targetMaxW) scale = targetMaxW / Math.max(1, img.width);
-
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-
-          // High-contrast grayscale stretch for crisp Arabic text & digits
-          const imgData = ctx.getImageData(0, 0, w, h);
-          const d = imgData.data;
-          let minL = 255;
-          let maxL = 0;
-          for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            if (lum < minL) minL = lum;
-            if (lum > maxL) maxL = lum;
-          }
-          const span = Math.max(20, maxL - minL);
-          for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            let stretched = ((lum - minL) / span) * 255;
-            // Gentle contrast curve preserving Arabic dots/curves cleanly
-            stretched = Math.min(255, Math.max(0, (stretched - 128) * 1.28 + 132));
-            d[i] = d[i + 1] = d[i + 2] = stretched;
-          }
-          ctx.putImageData(imgData, 0, 0);
-
-          const processedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
-          resolve({ origDataUrl, processedDataUrl });
-        } catch {
-          resolve({ origDataUrl, processedDataUrl: origDataUrl });
-        }
-      };
-      img.src = origDataUrl;
+      processOcrImageCanvas(reader.result, 0, null)
+        .then(resolve)
+        .catch(() =>
+          resolve({
+            origDataUrl: reader.result,
+            displayDataUrl: reader.result,
+            processedDataUrl: reader.result
+          })
+        );
     };
     reader.readAsDataURL(file);
   });
 }
 
+/* ==========================================================================
+   محرّك القراءة: Tesseract.js v5 عربي صافي + Gemini Vision اختياري
+   ========================================================================== */
 function ensureTesseractSdk() {
-  if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+  if (
+    window.Tesseract &&
+    (typeof window.Tesseract.createWorker === 'function' || typeof window.Tesseract.recognize === 'function')
+  ) {
     return Promise.resolve();
   }
   if (!ocrScriptPromise) {
@@ -343,7 +804,7 @@ function ensureTesseractSdk() {
       s.onload = () => resolve();
       s.onerror = () => {
         ocrScriptPromise = null;
-        reject(new Error('تعذر تحميل محرّك القراءة من الإنترنت — يمكنك استخدام خيار اللصق الذكي أدناه'));
+        reject(new Error('تعذر تحميل محرّك القراءة من الإنترنت — يمكنك استخدام زر "لصق سريع من الحافظة" أدناه'));
       };
       document.head.appendChild(s);
     });
@@ -351,9 +812,43 @@ function ensureTesseractSdk() {
   return ocrScriptPromise;
 }
 
+function extractTextFromTesseractResult(result, tab = 'names') {
+  const lines = result?.data?.lines;
+  if (Array.isArray(lines) && lines.length > 0) {
+    const kept = [];
+    lines.forEach((ln) => {
+      const txt = String(ln?.text || '').trim();
+      if (!txt) return;
+      const conf = Number(ln?.confidence);
+      const arWords = (txt.match(new RegExp(`[${ARABIC_LETTER_CLASS}]{3,}`, 'g')) || []).length;
+      const hasDigits = /\d/.test(arabicDigitsToWestern(txt));
+      // Filter catastrophic low-confidence noise lines with no recognizable Arabic word
+      if (!Number.isNaN(conf) && conf < 22 && arWords === 0 && (tab === 'names' || !hasDigits)) {
+        return;
+      }
+      kept.push(txt);
+    });
+    if (kept.length > 0) return kept.join('\n');
+  }
+  return String(result?.data?.text || '').trim();
+}
+
+function mapTesseractProgressLabel(status) {
+  if (status === 'loading tesseract core') return 'جاري تهيئة محرّك القراءة...';
+  if (status === 'loading language traineddata' || status === 'initializing api') {
+    return 'جاري تحميل نموذج اللغة العربية الصافية (لأول مرة فقط)...';
+  }
+  if (status === 'recognizing text') return 'جاري قراءة الأسماء العربية بدقة عالية...';
+  return 'جاري معالجة الصورة...';
+}
+
 async function runGeminiVisionOcr(base64DataUrl, mode, apiKey) {
-  const cleanB64 = String(base64DataUrl || '').split(',')[1] || '';
+  const parts = String(base64DataUrl || '').split(',');
+  const header = parts[0] || '';
+  const cleanB64 = parts[1] || '';
   if (!cleanB64) throw new Error('لم يتم تحميل الصورة بعد');
+  const mimeMatch = header.match(/data:(image\/[a-zA-Z0-9.+-]+);base64/);
+  const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
   const prompt =
     mode === 'grades'
@@ -369,7 +864,7 @@ async function runGeminiVisionOcr(base64DataUrl, mode, apiKey) {
         {
           parts: [
             { text: prompt },
-            { inline_data: { mime_type: 'image/jpeg', data: cleanB64 } }
+            { inline_data: { mime_type: mimeType, data: cleanB64 } }
           ]
         }
       ]
@@ -384,24 +879,38 @@ async function runGeminiVisionOcr(base64DataUrl, mode, apiKey) {
   return text.trim();
 }
 
-async function runBrowserTesseractOcr(imageDataUrl, onProgress) {
+async function runBrowserTesseractOcr(imageDataUrl, onProgress, options = {}) {
   await ensureTesseractSdk();
-  const result = await window.Tesseract.recognize(imageDataUrl, 'ara+eng', {
-    logger: (m) => {
-      if (typeof onProgress !== 'function') return;
-      const pct = Math.round((Number(m.progress) || 0) * 100);
-      let label = 'جاري معالجة الصورة...';
-      if (m.status === 'loading tesseract core') label = 'جاري تهيئة محرّك القراءة...';
-      else if (m.status === 'loading language traineddata') label = 'جاري تحميل نموذج اللغة العربية (لأول مرة فقط)...';
-      else if (m.status === 'recognizing text') label = 'جاري استخراج الأسماء والدرجات من الصورة...';
-      onProgress(pct, label);
+  const psm = String(options.psm || '4');
+  const tab = options.tab || 'names';
+  const logger = (m) => {
+    if (typeof onProgress !== 'function') return;
+    const pct = Math.round((Number(m.progress) || 0) * 100);
+    onProgress(pct, mapTesseractProgressLabel(m.status));
+  };
+
+  if (typeof window.Tesseract.createWorker === 'function') {
+    const worker = await window.Tesseract.createWorker('ara', 1, { logger });
+    try {
+      await worker.setParameters({
+        tessedit_pageseg_mode: psm,
+        user_defined_dpi: '300'
+      });
+      const result = await worker.recognize(imageDataUrl);
+      return extractTextFromTesseractResult(result, tab);
+    } finally {
+      if (typeof worker.terminate === 'function') {
+        await worker.terminate();
+      }
     }
-  });
-  return result?.data?.text || '';
+  }
+
+  const result = await window.Tesseract.recognize(imageDataUrl, 'ara', { logger });
+  return extractTextFromTesseractResult(result, tab);
 }
 
 /* ==========================================================================
-   واجهة استوديو الاستيراد من الصور والنصوص
+   واجهة استوديو الاستيراد من الصور والنصوص + القص والتدوير
    ========================================================================== */
 function openPhotoImportModal(initialTab = 'names', presetColId = '') {
   const cls = getSelectedClass();
@@ -417,11 +926,14 @@ function openPhotoImportModal(initialTab = 'names', presetColId = '') {
     scoreColIndex: 0,
     maxScoreCols: 1,
     images: [],
+    editingImageIdx: null,
+    cropDraft: { top: 0, right: 0, bottom: 0, left: 0, rotateDeg: 0, previewUrl: '' },
     showQuickAddCol: false,
     quickColName: '',
     quickColMax: 10,
     quickColInclude: true,
     rawText: '',
+    lastQualityWarning: '',
     busy: false,
     progressPct: 0,
     progressMsg: '',
@@ -436,6 +948,72 @@ function getOcrColPresets() {
   return typeof GRADE_COLUMN_PRESETS !== 'undefined' && Array.isArray(GRADE_COLUMN_PRESETS)
     ? GRADE_COLUMN_PRESETS
     : OCR_FALLBACK_COL_PRESETS;
+}
+
+function renderOcrCropEditorHtml() {
+  const s = ocrModalState;
+  const idx = s.editingImageIdx;
+  const im = s.images[idx];
+  if (!im) return '';
+  const d = s.cropDraft;
+  const tPct = Math.round(d.top * 100);
+  const bPct = Math.round(d.bottom * 100);
+  const rPct = Math.round(d.right * 100);
+  const lPct = Math.round(d.left * 100);
+
+  return `
+    <div class="ocr-crop-editor" id="ocr-crop-editor">
+      <div class="ocr-crop-head">
+        <div>
+          <strong style="font-size:0.86rem; color:var(--primary);">✂ قص وتدوير الصورة (${idx + 1})</strong>
+          <div class="item-meta">حدّد عمود الأسماء فقط للحصول على أعلى دقة ممكنة وبدون أي رموز</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="closeOcrCropEditor()">← رجوع</button>
+      </div>
+
+      <div class="col-preset-chips" style="margin-bottom:8px;">
+        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.12, 0.03, 0.05, 0.56)">📝 عمود الأسماء (يمين)</button>
+        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0.12, 0.02, 0.05, 0.04)">📊 الأسماء + الدرجات</button>
+        <button type="button" class="col-preset-chip" onclick="ocrCropSetPreset(0, 0, 0, 0)">📄 الصورة كاملة</button>
+        <button type="button" class="col-preset-chip" onclick="ocrCropRotateDraft()">↻ تدوير 90° (${d.rotateDeg}°)</button>
+      </div>
+
+      <div class="ocr-crop-stage-wrap">
+        <div class="ocr-crop-stage" id="ocr-crop-stage">
+          <img src="${d.previewUrl || im.origDataUrl}" alt="معاينة القص" class="ocr-crop-img" />
+          <div id="ocr-mask-top" class="ocr-crop-mask" style="top:0; left:0; right:0; height:${tPct}%;"></div>
+          <div id="ocr-mask-bottom" class="ocr-crop-mask" style="bottom:0; left:0; right:0; height:${bPct}%;"></div>
+          <div id="ocr-mask-left" class="ocr-crop-mask" style="top:${tPct}%; bottom:${bPct}%; left:0; width:${lPct}%;"></div>
+          <div id="ocr-mask-right" class="ocr-crop-mask" style="top:${tPct}%; bottom:${bPct}%; right:0; width:${rPct}%;"></div>
+          <div id="ocr-crop-frame" class="ocr-crop-frame" style="top:${tPct}%; right:${rPct}%; bottom:${bPct}%; left:${lPct}%;"></div>
+        </div>
+      </div>
+
+      <div class="ocr-crop-sliders">
+        <label class="ocr-crop-slider-row">
+          <span>قص الأعلى (<strong id="ocr-lbl-top">${tPct}%</strong>)</span>
+          <input id="ocr-sl-top" type="range" min="0" max="80" value="${tPct}" oninput="ocrCropSliderInput('top', this.value)" />
+        </label>
+        <label class="ocr-crop-slider-row">
+          <span>قص الأسفل (<strong id="ocr-lbl-bottom">${bPct}%</strong>)</span>
+          <input id="ocr-sl-bottom" type="range" min="0" max="80" value="${bPct}" oninput="ocrCropSliderInput('bottom', this.value)" />
+        </label>
+        <label class="ocr-crop-slider-row">
+          <span>قص اليمين (<strong id="ocr-lbl-right">${rPct}%</strong>)</span>
+          <input id="ocr-sl-right" type="range" min="0" max="80" value="${rPct}" oninput="ocrCropSliderInput('right', this.value)" />
+        </label>
+        <label class="ocr-crop-slider-row">
+          <span>قص اليسار (<strong id="ocr-lbl-left">${lPct}%</strong>)</span>
+          <input id="ocr-sl-left" type="range" min="0" max="80" value="${lPct}" oninput="ocrCropSliderInput('left', this.value)" />
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button type="button" id="btn-apply-ocr-crop" class="btn btn-emerald" style="flex:1;" onclick="applyOcrCropEditor()">✓ تطبيق القص ومعالجة الصورة</button>
+        <button type="button" class="btn btn-secondary" onclick="closeOcrCropEditor()">إلغاء</button>
+      </div>
+    </div>
+  `;
 }
 
 function renderPhotoImportModal() {
@@ -453,6 +1031,11 @@ function renderPhotoImportModal() {
   if (cols.length && !cols.some((c) => c.id === s.columnId)) s.columnId = cols[0].id;
   const targetCol = cols.find((c) => c.id === s.columnId) || null;
   const secStudents = sec ? getSectionStudents(cls.id, sec.id) : [];
+
+  if (s.editingImageIdx !== null && s.images[s.editingImageIdx]) {
+    openModal('✂ قص وتدوير الصورة قبل القراءة', renderOcrCropEditorHtml());
+    return;
+  }
 
   const hasGeminiKey = Boolean(state.settings?.geminiApiKey?.trim());
   const imgCount = s.images.length;
@@ -486,7 +1069,9 @@ function renderPhotoImportModal() {
       </button>
     `;
   } else if (s.tab === 'grades' && s.extractedGrades.length > 0) {
-    const readyCount = s.extractedGrades.filter((x) => x.checked && x.studentId && x.selectedScore !== '' && !Number.isNaN(Number(x.selectedScore))).length;
+    const readyCount = s.extractedGrades.filter(
+      (x) => x.checked && x.studentId && x.selectedScore !== '' && !Number.isNaN(Number(x.selectedScore))
+    ).length;
     const colSelectorHtml =
       s.maxScoreCols > 1
         ? `
@@ -590,7 +1175,7 @@ function renderPhotoImportModal() {
         <div style="font-weight:800; font-size:0.84rem; color:var(--primary);">
           ${s.tab === 'names' ? 'اختر صورة أو عدة صور لقائمة الأسماء (كاميرا أو معرض)' : 'اختر صورة أو عدة صور لأوراق الدرجات (كاميرا أو معرض)'}
         </div>
-        <div class="item-meta">يمكنك اختيار أكثر من صورة دفعة واحدة لصفحات متعددة وسيتم دمجها بالترتيب</div>
+        <div class="item-meta">تنظيف تلقائي للظلال وخطوط الجداول + قراءة عربية صافية بدون رموز</div>
       </label>
     `
       : `
@@ -615,13 +1200,18 @@ function renderPhotoImportModal() {
                 error: { txt: 'تعذرت', cls: 'badge-fail' }
               };
               const st = stMap[im.status] || stMap.pending;
+              const isCropped = hasCustomOcrCrop(im.crop);
               return `
                 <div class="ocr-thumb-card ${im.status === 'reading' ? 'is-reading' : ''}">
                   <div class="ocr-thumb-head">
-                    <span class="badge badge-navy" style="font-size:0.65rem; padding:1px 6px;">صورة ${idx + 1}</span>
-                    <span class="badge ${st.cls}" style="font-size:0.63rem; padding:1px 6px;">${st.txt}</span>
+                    <span class="badge badge-navy" style="font-size:0.64rem; padding:1px 6px;">صورة ${idx + 1}${isCropped ? ' ✂' : ''}</span>
+                    <span class="badge ${st.cls}" style="font-size:0.62rem; padding:1px 6px;">${st.txt}</span>
                   </div>
-                  <img src="${im.origDataUrl}" alt="صورة ${idx + 1}" class="ocr-thumb-img" />
+                  <img src="${im.displayDataUrl || im.origDataUrl}" alt="صورة ${idx + 1}" class="ocr-thumb-img" />
+                  <div class="ocr-thumb-tools">
+                    <button type="button" class="btn btn-xs btn-secondary" title="قص عمود الأسماء" onclick="openOcrCropEditor(${idx})" ${s.busy ? 'disabled' : ''}>✂ قص</button>
+                    <button type="button" class="btn btn-xs btn-secondary" title="تدوير 90 درجة" onclick="ocrRotateImage(${idx})" ${s.busy ? 'disabled' : ''}>↻ تدوير</button>
+                  </div>
                   <div class="ocr-thumb-actions">
                     <button type="button" class="btn btn-xs btn-secondary" title="تقديم" onclick="ocrMoveImage(${idx}, -1)" ${s.busy || idx === 0 ? 'disabled' : ''}>→</button>
                     <button type="button" class="btn btn-xs btn-secondary" title="تأخير" onclick="ocrMoveImage(${idx}, 1)" ${s.busy || idx === imgCount - 1 ? 'disabled' : ''}>←</button>
@@ -632,6 +1222,10 @@ function renderPhotoImportModal() {
             })
             .join('')}
         </div>
+      </div>
+
+      <div class="info-banner" style="margin-bottom:8px; font-size:0.73rem;">
+        💡 <strong>لأدق نتيجة بدون رموز:</strong> إذا كانت الورقة تحتوي أعمدة كثيرة اضغط <strong>✂ قص</strong> لتحديد عمود الأسماء فقط، أو <strong>↻ تدوير</strong> إذا كانت الصورة مائلة. ولأوراق <strong>خط اليد</strong> استخدم <strong>📋 لصق سريع</strong> من كاميرا الهاتف (Live Text / عدسة Google).
       </div>
 
       <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
@@ -703,14 +1297,23 @@ function renderPhotoImportModal() {
           : ''
       }
 
-      <details style="margin-bottom:10px;" ${imgCount === 0 || s.rawText ? 'open' : ''}>
+      ${
+        s.lastQualityWarning && !s.busy
+          ? `<div class="warn-banner" id="ocr-quality-warn">${escapeHTML(s.lastQualityWarning)}</div>`
+          : ''
+      }
+
+      <details style="margin-bottom:10px;" ${imgCount === 0 || (s.tab === 'names' ? s.extractedNames.length === 0 : s.extractedGrades.length === 0) ? 'open' : ''}>
         <summary style="cursor:pointer; font-size:0.78rem; font-weight:800; color:var(--primary); margin-bottom:6px;">
-          ✍️ أو الصق / عدّل النص مباشرة (من كاميرا الآيفون Live Text أو Google Lens أو واتساب)
+          ✍️ لصق سريع أو تعديل النص (من كاميرا الآيفون Live Text أو عدسة Google أو واتساب)
         </summary>
         <textarea id="ocr-raw-textarea" class="textarea" rows="4" placeholder="${s.tab === 'names' ? 'مثال:\n1- مصطفى أحمد كريم\n2- زينب حيدر علي\n3- حسين عباس جاسم' : 'مثال (أسماء ودرجات):\nمصطفى أحمد كريم 88\nزينب حيدر علي 95\n\nأو درجات فقط بالتسلسل:\n88\n95\n74'}" oninput="ocrModalState.rawText = this.value">${escapeHTML(s.rawText)}</textarea>
-        <button type="button" class="btn btn-sm btn-secondary btn-block" style="margin-top:6px;" onclick="ocrReParseCurrentText(true)">
-          ⚡ استخراج وتحليل ${s.tab === 'names' ? 'الأسماء' : 'الدرجات'} من النص
-        </button>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" id="btn-ocr-paste-clip" class="btn btn-sm btn-gold" onclick="ocrPasteFromClipboard()">📋 لصق سريع من الحافظة</button>
+          <button type="button" class="btn btn-sm btn-secondary" style="flex:1;" onclick="ocrReParseCurrentText(true)">
+            ⚡ استخراج وتحليل ${s.tab === 'names' ? 'الأسماء' : 'الدرجات'}
+          </button>
+        </div>
       </details>
 
       ${reviewHtml}
@@ -794,12 +1397,15 @@ async function handleOcrImageFileChange(e) {
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     try {
-      const { origDataUrl, processedDataUrl } = await preprocessImageForOcr(file);
+      const { origDataUrl, displayDataUrl, processedDataUrl } = await preprocessImageForOcr(file);
       ocrModalState.images.push({
         id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name: file.name || `صورة ${ocrModalState.images.length + 1}`,
         origDataUrl,
+        displayDataUrl: displayDataUrl || origDataUrl,
         processedDataUrl,
+        rotateDeg: 0,
+        crop: { top: 0, right: 0, bottom: 0, left: 0 },
         status: 'pending',
         rawText: ''
       });
@@ -814,14 +1420,148 @@ async function handleOcrImageFileChange(e) {
     return;
   }
 
+  ocrModalState.lastQualityWarning = '';
   renderPhotoImportModal();
   const total = ocrModalState.images.length;
   showToast(
     added === 1
-      ? `تم تحميل الصورة (الإجمالي: ${total}) — يمكنك إضافة صور أخرى أو اضغط "قراءة"`
+      ? `تم تحميل الصورة وتنظيفها (الإجمالي: ${total}) — يمكنك قص عمود الأسماء أو الضغط على "قراءة"`
       : `تم تحميل (${added}) صور بنجاح (الإجمالي: ${total}) — اضغط "قراءة جميع الصور"`,
     'success'
   );
+}
+
+async function ocrRotateImage(idx) {
+  const im = ocrModalState.images[idx];
+  if (!im || ocrModalState.busy) return;
+  im.rotateDeg = ((Number(im.rotateDeg) || 0) + 90) % 360;
+  const res = await processOcrImageCanvas(im.origDataUrl, im.rotateDeg, im.crop);
+  im.displayDataUrl = res.displayDataUrl;
+  im.processedDataUrl = res.processedDataUrl;
+  im.status = 'pending';
+  im.rawText = '';
+  ocrModalState.lastQualityWarning = '';
+  renderPhotoImportModal();
+  showToast(`تم تدوير الصورة (${idx + 1}) إلى ${im.rotateDeg}° وإعادة معالجتها ✓`, 'success');
+}
+
+async function openOcrCropEditor(idx) {
+  const im = ocrModalState.images[idx];
+  if (!im || ocrModalState.busy) return;
+  const c = clampCropRect(im.crop);
+  const rotateDeg = Number(im.rotateDeg) || 0;
+  const previewUrl = await renderRotatedPreviewDataUrl(im.origDataUrl, rotateDeg);
+  ocrModalState.editingImageIdx = idx;
+  ocrModalState.cropDraft = { ...c, rotateDeg, previewUrl };
+  renderPhotoImportModal();
+}
+
+function closeOcrCropEditor() {
+  ocrModalState.editingImageIdx = null;
+  renderPhotoImportModal();
+}
+
+function syncOcrCropDom() {
+  const d = ocrModalState.cropDraft;
+  const t = Math.round(d.top * 100);
+  const b = Math.round(d.bottom * 100);
+  const r = Math.round(d.right * 100);
+  const l = Math.round(d.left * 100);
+
+  const mTop = document.getElementById('ocr-mask-top');
+  const mBot = document.getElementById('ocr-mask-bottom');
+  const mLeft = document.getElementById('ocr-mask-left');
+  const mRight = document.getElementById('ocr-mask-right');
+  const frame = document.getElementById('ocr-crop-frame');
+
+  if (mTop) mTop.style.height = `${t}%`;
+  if (mBot) mBot.style.height = `${b}%`;
+  if (mLeft) {
+    mLeft.style.top = `${t}%`;
+    mLeft.style.bottom = `${b}%`;
+    mLeft.style.width = `${l}%`;
+  }
+  if (mRight) {
+    mRight.style.top = `${t}%`;
+    mRight.style.bottom = `${b}%`;
+    mRight.style.width = `${r}%`;
+  }
+  if (frame) {
+    frame.style.top = `${t}%`;
+    frame.style.right = `${r}%`;
+    frame.style.bottom = `${b}%`;
+    frame.style.left = `${l}%`;
+  }
+
+  const lt = document.getElementById('ocr-lbl-top');
+  const lb = document.getElementById('ocr-lbl-bottom');
+  const lr = document.getElementById('ocr-lbl-right');
+  const ll = document.getElementById('ocr-lbl-left');
+  if (lt) lt.textContent = `${t}%`;
+  if (lb) lb.textContent = `${b}%`;
+  if (lr) lr.textContent = `${r}%`;
+  if (ll) ll.textContent = `${l}%`;
+
+  const st = document.getElementById('ocr-sl-top');
+  const sb = document.getElementById('ocr-sl-bottom');
+  const sr = document.getElementById('ocr-sl-right');
+  const sl = document.getElementById('ocr-sl-left');
+  if (st) st.value = String(t);
+  if (sb) sb.value = String(b);
+  if (sr) sr.value = String(r);
+  if (sl) sl.value = String(l);
+}
+
+function ocrCropSliderInput(edge, pctVal) {
+  const d = ocrModalState.cropDraft;
+  const v = Math.max(0, Math.min(0.85, (Number(pctVal) || 0) / 100));
+  if (edge === 'top') {
+    d.top = Math.min(v, Math.max(0, 0.88 - d.bottom));
+  } else if (edge === 'bottom') {
+    d.bottom = Math.min(v, Math.max(0, 0.88 - d.top));
+  } else if (edge === 'right') {
+    d.right = Math.min(v, Math.max(0, 0.88 - d.left));
+  } else if (edge === 'left') {
+    d.left = Math.min(v, Math.max(0, 0.88 - d.right));
+  }
+  syncOcrCropDom();
+}
+
+function ocrCropSetPreset(top, right, bottom, left) {
+  const c = clampCropRect({ top, right, bottom, left });
+  ocrModalState.cropDraft.top = c.top;
+  ocrModalState.cropDraft.right = c.right;
+  ocrModalState.cropDraft.bottom = c.bottom;
+  ocrModalState.cropDraft.left = c.left;
+  syncOcrCropDom();
+}
+
+async function ocrCropRotateDraft() {
+  const idx = ocrModalState.editingImageIdx;
+  const im = ocrModalState.images[idx];
+  if (!im) return;
+  ocrModalState.cropDraft.rotateDeg = (ocrModalState.cropDraft.rotateDeg + 90) % 360;
+  ocrModalState.cropDraft.previewUrl = await renderRotatedPreviewDataUrl(im.origDataUrl, ocrModalState.cropDraft.rotateDeg);
+  renderPhotoImportModal();
+}
+
+async function applyOcrCropEditor() {
+  const idx = ocrModalState.editingImageIdx;
+  const im = ocrModalState.images[idx];
+  if (!im) return;
+  const d = ocrModalState.cropDraft;
+  const safeCrop = clampCropRect(d);
+  im.rotateDeg = d.rotateDeg;
+  im.crop = safeCrop;
+  const res = await processOcrImageCanvas(im.origDataUrl, im.rotateDeg, im.crop);
+  im.displayDataUrl = res.displayDataUrl;
+  im.processedDataUrl = res.processedDataUrl;
+  im.status = 'pending';
+  im.rawText = '';
+  ocrModalState.editingImageIdx = null;
+  ocrModalState.lastQualityWarning = '';
+  renderPhotoImportModal();
+  showToast('تم تطبيق القص وتنظيف الصورة — اضغط الآن "قراءة" ✓', 'success');
 }
 
 function ocrMoveImage(idx, dir) {
@@ -830,6 +1570,7 @@ function ocrMoveImage(idx, dir) {
   if (idx < 0 || next < 0 || next >= imgs.length) return;
   const [moved] = imgs.splice(idx, 1);
   imgs.splice(next, 0, moved);
+  ocrModalState.editingImageIdx = null;
   if (imgs.some((im) => im.rawText)) {
     ocrModalState.rawText = imgs.map((im) => im.rawText).filter(Boolean).join('\n');
     ocrReParseCurrentText(false);
@@ -842,6 +1583,7 @@ function ocrRemoveImage(idx) {
   const imgs = ocrModalState.images;
   if (idx < 0 || idx >= imgs.length) return;
   const [removed] = imgs.splice(idx, 1);
+  ocrModalState.editingImageIdx = null;
   if (removed?.rawText) {
     ocrModalState.rawText = imgs.map((im) => im.rawText).filter(Boolean).join('\n');
     ocrReParseCurrentText(false);
@@ -852,7 +1594,34 @@ function ocrRemoveImage(idx) {
 
 function ocrClearImages() {
   ocrModalState.images = [];
+  ocrModalState.editingImageIdx = null;
+  ocrModalState.lastQualityWarning = '';
   renderPhotoImportModal();
+}
+
+async function ocrPasteFromClipboard() {
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      throw new Error('no-api');
+    }
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      showToast('الحافظة فارغة — انسخ الأسماء أولاً من كاميرا الهاتف أو واتساب ثم اضغط لصق', 'error');
+      return;
+    }
+    ocrModalState.rawText = text.trim();
+    ocrModalState.lastQualityWarning = '';
+    ocrReParseCurrentText(true);
+    showToast('تم لصق النص وتحليله بنجاح ✓', 'success');
+  } catch {
+    const ta = document.getElementById('ocr-raw-textarea');
+    if (ta) {
+      ta.focus();
+      showToast('اضغط مطوّلاً داخل مربع النص واختر "لصق" ثم اضغط "استخراج وتحليل"', 'info');
+    } else {
+      showToast('تعذر الوصول التلقائي للحافظة — الصق النص داخل المربع يدوياً', 'info');
+    }
+  }
 }
 
 async function triggerOcrRecognition(useGemini = false) {
@@ -863,10 +1632,12 @@ async function triggerOcrRecognition(useGemini = false) {
   const runAi = Boolean(useGemini && apiKey);
 
   ocrModalState.busy = true;
+  ocrModalState.editingImageIdx = null;
+  ocrModalState.lastQualityWarning = '';
   ocrModalState.progressPct = 5;
   ocrModalState.progressMsg = runAi
     ? `جاري التحليل الذكي للصورة 1 من ${total}...`
-    : `جاري تجهيز محرّك القراءة العربية (${total} ${total === 1 ? 'صورة' : 'صور'})...`;
+    : `جاري تجهيز محرّك القراءة العربية الصافية (${total} ${total === 1 ? 'صورة' : 'صور'})...`;
   imgs.forEach((im) => {
     im.status = 'pending';
     im.rawText = '';
@@ -875,9 +1646,35 @@ async function triggerOcrRecognition(useGemini = false) {
 
   let doneCount = 0;
   let lastError = '';
+  let sharedWorker = null;
+  let activeImageIndex = 0;
+
+  const updateProgressUi = (pct, msg) => {
+    const overallPct = Math.max(2, Math.min(99, Math.round(((activeImageIndex + pct / 100) / total) * 100)));
+    const fullMsg = total > 1 ? `صورة ${activeImageIndex + 1} من ${total}: ${msg}` : msg;
+    ocrModalState.progressPct = overallPct;
+    ocrModalState.progressMsg = fullMsg;
+    const fill = document.querySelector('.ocr-progress-fill');
+    const lbl = document.querySelector('.ocr-progress-label');
+    if (fill) fill.style.width = `${overallPct}%`;
+    if (lbl) lbl.textContent = `${fullMsg} (${overallPct}%)`;
+  };
 
   try {
+    if (!runAi) {
+      await ensureTesseractSdk();
+      if (typeof window.Tesseract.createWorker === 'function') {
+        sharedWorker = await window.Tesseract.createWorker('ara', 1, {
+          logger: (m) => {
+            const pct = Math.round((Number(m.progress) || 0) * 100);
+            updateProgressUi(pct, mapTesseractProgressLabel(m.status));
+          }
+        });
+      }
+    }
+
     for (let i = 0; i < total; i++) {
+      activeImageIndex = i;
       const im = imgs[i];
       im.status = 'reading';
       ocrModalState.progressPct = Math.max(5, Math.round((i / total) * 100));
@@ -889,18 +1686,25 @@ async function triggerOcrRecognition(useGemini = false) {
       try {
         let text = '';
         if (runAi) {
-          text = await runGeminiVisionOcr(im.origDataUrl, ocrModalState.tab, apiKey);
+          text = await runGeminiVisionOcr(im.displayDataUrl || im.origDataUrl, ocrModalState.tab, apiKey);
         } else {
-          text = await runBrowserTesseractOcr(im.processedDataUrl || im.origDataUrl, (pct, msg) => {
-            const overallPct = Math.max(2, Math.min(99, Math.round(((i + pct / 100) / total) * 100)));
-            const fullMsg = total > 1 ? `صورة ${i + 1} من ${total}: ${msg}` : msg;
-            ocrModalState.progressPct = overallPct;
-            ocrModalState.progressMsg = fullMsg;
-            const fill = document.querySelector('.ocr-progress-fill');
-            const lbl = document.querySelector('.ocr-progress-label');
-            if (fill) fill.style.width = `${overallPct}%`;
-            if (lbl) lbl.textContent = `${fullMsg} (${overallPct}%)`;
-          });
+          // PSM 4 (single column of variable sizes) gives the highest Arabic dot & spacing accuracy on both tables and cropped columns
+          const psm = '4';
+
+          if (sharedWorker) {
+            await sharedWorker.setParameters({
+              tessedit_pageseg_mode: psm,
+              user_defined_dpi: '300'
+            });
+            const result = await sharedWorker.recognize(im.processedDataUrl || im.origDataUrl);
+            text = extractTextFromTesseractResult(result, ocrModalState.tab);
+          } else {
+            text = await runBrowserTesseractOcr(
+              im.processedDataUrl || im.origDataUrl,
+              updateProgressUi,
+              { psm, tab: ocrModalState.tab }
+            );
+          }
         }
         im.rawText = String(text || '').trim();
         im.status = 'done';
@@ -915,17 +1719,29 @@ async function triggerOcrRecognition(useGemini = false) {
     ocrModalState.rawText = combined;
     ocrModalState.busy = false;
     ocrModalState.progressPct = 100;
-    ocrReParseCurrentText(true);
+    ocrReParseCurrentText(false);
+
+    const extractedCount =
+      ocrModalState.tab === 'names' ? ocrModalState.extractedNames.length : ocrModalState.extractedGrades.length;
+    const rawNonEmptyLines = combined.split(/\r?\n/).filter((l) => l.trim()).length;
 
     if (doneCount === 0 && lastError) {
       showToast(lastError, 'error');
-    } else if (!combined) {
-      showToast('لم يُعثر على نص واضح في الصور — جرّب صوراً أوضح أو الصق النص يدوياً', 'error');
+    } else if (!combined || extractedCount === 0) {
+      ocrModalState.lastQualityWarning =
+        '⚠️ لم تظهر أسماء عربية واضحة (قد تكون الورقة بخط اليد أو مائلة أو جدولاً مزدحماً). جرّب الضغط على (✂ قص) لتحديد عمود الأسماء فقط، أو انسخ الأسماء من كاميرا الآيفون / عدسة Google واضغط (📋 لصق سريع).';
+      renderPhotoImportModal();
+      showToast('لم يُعثر على أسماء واضحة — جرّب زر "✂ قص" أو "📋 لصق سريع"', 'error');
     } else {
+      if (ocrModalState.tab === 'names' && extractedCount < 2 && rawNonEmptyLines >= 4) {
+        ocrModalState.lastQualityWarning =
+          '💡 تم استخراج عدد قليل من الأسماء مقارنة بحجم الصورة — يُنصح باستخدام (✂ قص) لتحديد عمود الأسماء فقط للحصول على قائمة كاملة ودقيقة.';
+        renderPhotoImportModal();
+      }
       showToast(
         total > 1
-          ? `تمت قراءة (${doneCount}) من (${total}) صور ودمج النتائج بالترتيب — راجعها ثم اضغط اعتماد ✓`
-          : 'تمت قراءة الصورة بنجاح — راجع النتائج أدناه ثم اضغط اعتماد ✓',
+          ? `تمت قراءة (${doneCount}) من (${total}) صور واستخراج (${extractedCount}) سجل عربي صافي ✓`
+          : `تمت قراءة الصورة واستخراج (${extractedCount}) سجل بنجاح — راجعها ثم اضغط اعتماد ✓`,
         'success'
       );
     }
@@ -933,6 +1749,14 @@ async function triggerOcrRecognition(useGemini = false) {
     ocrModalState.busy = false;
     renderPhotoImportModal();
     showToast(err?.message || 'تعذرت قراءة الصور', 'error');
+  } finally {
+    if (sharedWorker && typeof sharedWorker.terminate === 'function') {
+      try {
+        await sharedWorker.terminate();
+      } catch {
+        // Ignore terminate cleanup errors
+      }
+    }
   }
 }
 
@@ -943,13 +1767,15 @@ function ocrReParseCurrentText(showFeedback = false) {
 
   if (s.tab === 'names') {
     s.extractedNames = parseStudentNamesFromText(s.rawText, secStudents);
+    if (s.extractedNames.length > 0) s.lastQualityWarning = '';
     if (showFeedback && s.rawText.trim() && s.extractedNames.length === 0) {
-      showToast('لم يتم التعرف على أسماء صالحة — تأكد أن كل اسم في سطر مستقل', 'error');
+      showToast('لم يتم التعرف على أسماء عربية صالحة — تأكد أن كل اسم في سطر مستقل', 'error');
     }
   } else {
     const parsed = parseGradesFromText(s.rawText, secStudents, s.gradeMode, s.scoreColIndex);
     s.maxScoreCols = parsed.maxScoreCols;
     s.extractedGrades = parsed.items;
+    if (s.extractedGrades.length > 0) s.lastQualityWarning = '';
     if (showFeedback && s.rawText.trim() && s.extractedGrades.length === 0) {
       showToast('لم يتم العثور على درجات رقمية في النص', 'error');
     }
