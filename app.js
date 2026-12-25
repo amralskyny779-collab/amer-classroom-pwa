@@ -651,43 +651,7 @@ function applyCustomAppIcon() {
   if (appleLink) {
     appleLink.href = iconHref;
   }
-
-  const manifestLink = document.querySelector('link[rel="manifest"]');
-  if (manifestLink) {
-    if (dynamicManifestBlobUrl) {
-      try { URL.revokeObjectURL(dynamicManifestBlobUrl); } catch {}
-      dynamicManifestBlobUrl = null;
-    }
-    if (avatar) {
-      const appTitle = state.settings?.appName || 'الأستاذ عامر عبدالله';
-      const baseScope = new URL('./', window.location.href).href;
-      const dynManifest = {
-        id: baseScope,
-        name: `${appTitle} — إدارة الصفوف والدرجات`,
-        short_name: appTitle,
-        description: 'تطبيق إدارة الصفوف الدراسية والدرجات والغياب والتحضير اليومي',
-        start_url: baseScope,
-        scope: baseScope,
-        display: 'standalone',
-        orientation: 'portrait',
-        dir: 'rtl',
-        lang: 'ar',
-        background_color: '#f4f6f9',
-        theme_color: '#1e3a5f',
-        icons: [
-          { src: avatar, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: avatar, sizes: '512x512', type: 'image/png', purpose: 'any' }
-        ]
-      };
-      try {
-        const blob = new Blob([JSON.stringify(dynManifest)], { type: 'application/manifest+json' });
-        dynamicManifestBlobUrl = URL.createObjectURL(blob);
-        manifestLink.href = dynamicManifestBlobUrl;
-      } catch {}
-    } else {
-      manifestLink.href = './manifest.json?v=6';
-    }
-  }
+  // Never replace <link rel="manifest"> with a blob: URL — Android Chrome requires a real HTTPS manifest.json to install as a WebAPK app.
 }
 
 function processAppIconFile(file) {
@@ -4852,11 +4816,11 @@ function openSettingsModal() {
         استيراد نسخة احتياطية
         <input type="file" accept=".json" hidden onchange="importBackupJson(event)" />
       </label>
-      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v6)</button>
+      <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (جلب آخر نسخة v7)</button>
       <button type="button" class="btn btn-danger btn-block" onclick="clearAllClassroomData()">تصفير جميع البيانات (البدء من الصفر)</button>
     </div>
     <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); margin-top:10px; font-weight:700;">
-      النسخة الحالية: <strong>v6</strong> • تثبيت مباشر على الواجهة + الإدخال اليدوي + قراءة الصور
+      النسخة الحالية: <strong>v7</strong> • تثبيت تطبيق حقيقي على الواجهة + الإدخال اليدوي + قراءة الصور
     </div>
   `
   );
@@ -4953,6 +4917,7 @@ function forceRefreshApp() {
 /* ==========================================================================
    تثبيت التطبيق على واجهة الموبايل (PWA Home Screen Install)
    ========================================================================== */
+const LIVE_APP_PUBLIC_URL = 'https://amralskyny779-collab.github.io/amer-classroom-pwa/';
 let deferredInstallPrompt = null;
 let installBannerDismissed = false;
 
@@ -4964,6 +4929,18 @@ function isAppInstalledStandalone() {
     );
   } catch {
     return false;
+  }
+}
+
+function copyAppInstallUrl() {
+  const url = window.location.protocol === 'https:' ? window.location.origin + window.location.pathname : LIVE_APP_PUBLIC_URL;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard
+      .writeText(url)
+      .then(() => showToast('تم نسخ الرابط — الصقه الآن في متصفح Google Chrome وثبّت التطبيق ✓', 'success'))
+      .catch(() => prompt('انسخ الرابط التالي وافتحه في Google Chrome:', url));
+  } else {
+    prompt('انسخ الرابط التالي وافتحه في Google Chrome:', url);
   }
 }
 
@@ -5018,10 +4995,21 @@ async function triggerAppInstall() {
 }
 
 function openInstallGuideModal() {
-  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '');
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/i.test(ua);
+  const isFileProto = window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+  const isInAppBrowser = /wv\)|FBAN|FBAV|Instagram|Line|Telegram|WhatsApp/i.test(ua);
+
+  const envWarn = isFileProto
+    ? `<div class="warn-banner" style="margin-bottom:10px; font-size:0.78rem;">⚠️ أنت فاتح ملف HTML محلي من ذاكرة الهاتف — الملفات المحلية لا يمكن تثبيتها كتطبيق. انسخ الرابط المباشر أدناه وافتحه في <strong>Google Chrome</strong> حتى يثبت كتطبيق على الواجهة!</div>`
+    : isInAppBrowser
+      ? `<div class="warn-banner" style="margin-bottom:10px; font-size:0.78rem;">⚠️ أنت فاتح البرنامج داخل متصفح تطبيق آخر (وليس Chrome) — اضغط <strong>⋮ ← فتح في Chrome</strong> أو انسخ الرابط أدناه وافتحه في <strong>Google Chrome</strong>.</div>`
+      : '';
+
   openModal(
     '📲 تثبيت البرنامج على واجهة الموبايل',
     `
+    ${envWarn}
     <div class="info-banner" style="margin-bottom:10px; font-size:0.78rem;">
       💡 بعد التثبيت ستظهر أيقونة <strong>«أ. عامر عبدالله»</strong> على شاشة موبايلك الرئيسية مثل أي تطبيق عادي، ويشتغل بدون شريط المتصفح وحتى بدون إنترنت!
     </div>
@@ -5035,14 +5023,17 @@ function openInstallGuideModal() {
       <div class="install-guide-step"><span class="install-guide-num">3</span><div>اختر <strong>«إضافة إلى الصفحة الرئيسية» (Add to Home Screen)</strong> ثم اضغط <strong>إضافة</strong>.</div></div>
     `
         : `
-      <strong style="display:block; font-size:0.84rem; color:var(--primary); margin-bottom:7px;">🤖 خطوات التثبيت على الأندرويد (Chrome):</strong>
-      <div class="install-guide-step"><span class="install-guide-num">1</span><div>تأكد أنك فاتح الرابط في متصفح <strong>Google Chrome</strong> (إذا فتحته من واتساب أو تيليجرام اضغط <strong>⋮</strong> ثم <strong>فتح في Chrome</strong> أولاً).</div></div>
-      <div class="install-guide-step"><span class="install-guide-num">2</span><div>اضغط على <strong>الثلاث نقاط (⋮)</strong> أعلى يسار أو يمين متصفح Chrome.</div></div>
-      <div class="install-guide-step"><span class="install-guide-num">3</span><div>اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong> ثم اضغط <strong>تثبيت</strong>.</div></div>
+      <strong style="display:block; font-size:0.84rem; color:var(--primary); margin-bottom:7px;">🤖 خطوات التثبيت على الأندرويد (Google Chrome):</strong>
+      <div class="install-guide-step"><span class="install-guide-num">1</span><div>افتح الرابط في متصفح <strong>Google Chrome</strong> (تأكد أنه Chrome وليس متصفح واتساب/تيليجرام أو ملف محلي).</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">2</span><div>اضغط على <strong>الثلاث نقاط (⋮)</strong> أعلى المتصفح.</div></div>
+      <div class="install-guide-step"><span class="install-guide-num">3</span><div>اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«إضافة إلى الشاشة الرئيسية ← تثبيت»</strong>.</div></div>
     `
     }
 
-    <button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" onclick="closeModal()">حسناً، فهمت ✓</button>
+    <div style="display:flex; flex-direction:column; gap:7px; margin-top:10px;">
+      <button type="button" class="btn btn-gold btn-block" onclick="copyAppInstallUrl()">📋 نسخ رابط التطبيق لفتحه في Chrome</button>
+      <button type="button" class="btn btn-primary btn-block" onclick="closeModal()">حسناً، فهمت ✓</button>
+    </div>
   `
   );
 }
@@ -5064,6 +5055,15 @@ window.addEventListener('appinstalled', () => {
    Bootstrap
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
+  // Clean ?refresh=... cache-buster param so Chrome sees canonical start_url for PWA installability
+  try {
+    const u = new URL(window.location.href);
+    if (u.searchParams.has('refresh')) {
+      u.searchParams.delete('refresh');
+      window.history.replaceState({}, '', u.pathname + (u.search || '') + (u.hash || ''));
+    }
+  } catch {}
+
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'amer-classroom-pwa-v6';
+const CACHE_NAME = 'amer-classroom-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6',
-  './ocr-import.js?v=6',
-  './app.js?v=6',
-  './manifest.json?v=6',
+  './styles.css?v=7',
+  './ocr-import.js?v=7',
+  './app.js?v=7',
+  './manifest.json',
   './icon-192.png',
   './icon-512.png',
   './icon.svg'
@@ -49,6 +49,13 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          return (await caches.match('./index.html')) || (await caches.match('./'));
+        }
+        return Response.error();
+      })
   );
 });

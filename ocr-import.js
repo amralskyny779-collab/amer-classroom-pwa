@@ -1403,7 +1403,7 @@ function renderPhotoImportModal() {
     `;
 
   openModal(
-    '📷 الاستيراد الذكي من صور / نص (v6)',
+    '📷 الاستيراد الذكي من صور / نص (v7)',
     `
     <div class="segmented" style="margin-bottom:10px;">
       <button type="button" class="seg-btn ${s.tab === 'names' ? 'active' : ''}" onclick="ocrModalState.tab='names'; ocrModalState.showQuickAddCol=false; ocrReParseCurrentText()">1. استيراد أسماء الطلاب</button>

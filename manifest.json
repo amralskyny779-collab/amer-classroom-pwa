@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "/amer-classroom-pwa/",
   "name": "الأستاذ عامر عبدالله — إدارة الصفوف والدرجات",
   "short_name": "أ. عامر عبدالله",
   "description": "تطبيق إدارة الصفوف الدراسية والشعب وسجل الدرجات والغياب اليومي والتحضير والسلوك والاستيراد الذكي من الصور",
@@ -35,12 +35,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
