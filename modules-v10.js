@@ -96,7 +96,10 @@ async function portalGh(path, opts = {}) {
   if (!res.ok) {
     let m = '';
     try { m = (await res.json()).message; } catch {}
-    throw new Error(`GitHub ${res.status}: ${m}`);
+    const hint = res.status === 401 ? ' — الرمز غير صحيح أو منتهي، سوّ رمز جديد'
+      : (res.status === 403 || res.status === 404) ? ' — الرمز ينقصه صلاحية: Contents = Read and write، ويجب أن يشمل مستودع amer-classroom-pwa'
+      : res.status === 422 ? ' — تعارض بالتحديث، اضغط نشر مرة ثانية' : '';
+    throw new Error(`GitHub ${res.status}: ${m}${hint}`);
   }
   return res.json();
 }
@@ -232,7 +235,7 @@ async function portalPublishClick() {
     st.textContent = `✓ تم نشر ${n} طالب. تظهر التحديثات للطلاب خلال دقيقة تقريباً.`;
     showToast('تم النشر ✓', 'success');
   } catch (e) {
-    st.textContent = '⚠ ' + e.message;
+    st.textContent = '⚠ ' + (e.message === 'Failed to fetch' ? 'تعذّر الاتصال بالإنترنت' : e.message);
     showToast('فشل النشر', 'error');
   }
   btn.disabled = false;
