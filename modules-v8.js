@@ -27,6 +27,7 @@ const V8_ICONS = {
   classes: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 11h.01M15 11h.01"/></svg>`,
   daily: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2v4M15 2v4"/><path d="M9 13l2 2 4-4"/></svg>`,
   grades: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>`,
+  exams: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6M9 17h4"/></svg>`,
   lessons: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a3 3 0 0 1 2 1 3 3 0 0 1 2-1h5.5A2.5 2.5 0 0 1 22 5.5V19a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 0 0-2 1.5 2 2 0 0 0-2-1.5H3.5A1.5 1.5 0 0 1 2 19V5.5z"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`,
   timetable: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="9" y1="14" x2="15" y2="14"/></svg>`,
   staff: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1.5A4.5 4.5 0 0 1 6.5 14h5A4.5 4.5 0 0 1 16 18.5V20"/><circle cx="18.5" cy="14.5" r="2.2"/><path d="M18.5 11.2v1M18.5 16.8v1M15.2 14.5h1M20.8 14.5h1"/></svg>`,
@@ -741,15 +742,16 @@ function getV8MenuItems() {
     { id: 'home', title: 'الرئيسية', sub: 'الملخص العام', icon: V8_ICONS.home, badge: '' },
     { id: 'students', title: 'الطلاب', sub: 'سجل وبطاقات الطلاب', icon: V8_ICONS.students, badge: `${totalStudents}` },
     { id: 'classes', title: 'الصفوف والشعب', sub: `${state.classes.length} صفوف • ${totalSections} شعب`, icon: V8_ICONS.classes, badge: `${totalSections}` },
-    { id: 'daily', title: 'الحضور والغياب', sub: `غياب اليوم: ${todayAtt.absent}`, icon: V8_ICONS.daily, badge: todayAtt.absent > 0 ? `${todayAtt.absent}` : '' },
-    { id: 'grades', title: 'الدرجات والنتائج', sub: 'ف1، نصف السنة، السعي', icon: V8_ICONS.grades, badge: `${passRate}%` },
+    { id: 'daily', title: 'الحضور والغياب', sub: `غياب سريع + واتساب`, icon: V8_ICONS.daily, badge: todayAtt.absent > 0 ? `${todayAtt.absent}` : '' },
+    { id: 'grades', title: 'الدرجات والنتائج', sub: 'ف1، تقريب، قفل النتائج', icon: V8_ICONS.grades, badge: `${passRate}%` },
+    { id: 'exams', title: 'الأسئلة الامتحانية', sub: 'كتابة، خطوط، صور، طباعة', icon: V8_ICONS.exams, badge: `${(state.exams || []).length}` },
     { id: 'lessons', title: 'التحاضير', sub: 'دفتر الخطط اليومية', icon: V8_ICONS.lessons, badge: `${(state.lessonPlans || []).length}` },
     { id: 'timetable', title: 'الجدول المدرسي', sub: 'حصص الأسبوع', icon: V8_ICONS.timetable, badge: `${ttSlotsCnt}` },
     { id: 'staff', title: 'الكادر التدريسي', sub: 'دليل الزملاء والإدارة', icon: V8_ICONS.staff, badge: `${(state.staff || []).length}` },
     { id: 'behavior', title: 'السلوك والانضباط', sub: 'الملاحظات والتكريم', icon: V8_ICONS.behavior, badge: behaviorLogsCnt > 0 ? `${behaviorLogsCnt}` : '' },
-    { id: 'reports', title: 'التقارير والإحصائيات', sub: 'نسب النجاح والإعفاء', icon: V8_ICONS.reports, badge: allExempt > 0 ? `🏆 ${allExempt}` : '' },
+    { id: 'reports', title: 'تقارير النهاية والإحصاء', sub: 'نهاية العام والفصل', icon: V8_ICONS.reports, badge: allExempt > 0 ? `🏆 ${allExempt}` : '' },
     { id: 'archive', title: 'الأرشيف والسجلات', sub: 'حفظ الفصول والسنوات', icon: V8_ICONS.archive, badge: `${(state.archives || []).length}` },
-    { id: 'settings', title: 'الإعدادات والصلاحيات', sub: lockedCnt > 0 ? `${lockedCnt} مراحل مقفولة` : 'القفل والنسخ الاحتياطي', icon: V8_ICONS.settings, badge: state.settings?.pinCode ? '🔐' : '' }
+    { id: 'settings', title: 'الإعدادات والصلاحيات', sub: lockedCnt > 0 ? `${lockedCnt} مراحل مقفولة` : 'القفل والتقريب والنسخ', icon: V8_ICONS.settings, badge: state.settings?.pinCode ? '🔐' : '' }
   ];
 }
 
@@ -783,7 +785,7 @@ function renderV8MenuGridHtml(activeView = currentView, closeOnPick = false) {
 }
 
 function openAllSectionsDrawer() {
-  openModal('أقسام البرنامج (12 قسماً)', renderV8MenuGridHtml(currentView, true));
+  openModal('أقسام البرنامج المتكامل', renderV8MenuGridHtml(currentView, true));
 }
 
 function renderHomeViewV8() {
@@ -863,24 +865,24 @@ function renderHomeViewV8() {
       </div>
     </div>
 
-    <!-- Spotlight: Term 1 Standalone Print & Share + Quick Entry -->
+    <!-- Spotlight: Quick Actions (Attendance, Term 1, End Reports, Exams) -->
     <div class="v8-term1-spotlight">
       <div class="v8-term1-spotlight-head">
-        <div class="v8-term1-spotlight-title">⚡ اختصارات سريعة — الفصل الأول والإدخال</div>
+        <div class="v8-term1-spotlight-title">⚡ اختصارات سريعة للأستاذ</div>
         ${lockedCnt > 0 ? `<span class="badge badge-exempt">🔒 ${lockedCnt} نتائج معتمدة</span>` : ''}
       </div>
       <div class="v8-term1-actions">
-        <button type="button" class="btn btn-xs btn-primary" onclick="printTerm1OnlySheet('${firstClass?.id || ''}', 'all')">🖨 طباعة ف1 لوحده</button>
-        <button type="button" class="btn btn-xs btn-emerald" onclick="openTerm1ShareModal('${firstClass?.id || ''}', 'all')">📤 مشاركة ف1</button>
-        <button type="button" class="btn btn-xs btn-secondary" onclick="openManualEntryModal('single')">✍️ + طالب ودرجاته</button>
-        <button type="button" class="btn btn-xs btn-gold" onclick="openPhotoImportModal('names')">📷 استيراد من صور</button>
+        <button type="button" class="btn btn-xs btn-emerald" onclick="switchView('daily')">⚡ غياب سريع + واتساب</button>
+        <button type="button" class="btn btn-xs btn-primary" onclick="openTerm1ShareModal('${firstClass?.id || ''}', 'all')">📤 طباعة ومشاركة ف1</button>
+        <button type="button" class="btn btn-xs btn-gold" onclick="switchView('exams')">📝 الأسئلة الامتحانية</button>
+        <button type="button" class="btn btn-xs btn-secondary" onclick="switchView('reports')">📊 تقارير النهاية</button>
       </div>
     </div>
 
-    <!-- The 12-Section Modern Dashboard Grid -->
+    <!-- Modern Modular Dashboard Grid -->
     <div class="v8-section-heading">
       <h2>القائمة الرئيسية</h2>
-      <span>12 قسماً متكاملاً</span>
+      <span>13 قسماً متكاملاً</span>
     </div>
     ${renderV8MenuGridHtml('home', false)}
 
@@ -1904,6 +1906,22 @@ function renderSettingsViewV8() {
         </div>
         <button type="button" class="btn btn-xs btn-secondary" onclick="toggleDarkMode()">${s.darkMode ? '☀️ نهاري' : '🌙 ليلي'}</button>
       </div>
+
+      <div class="v8-toggle-row">
+        <div>
+          <div style="font-weight:800; font-size:0.84rem;">🔢 تقريب الدرجات الكسرية</div>
+          <div class="item-meta">${
+            s.roundingMode === 'ceil'
+              ? 'مفعّل — التقريب إلى العدد الأكبر (مثلاً 78.1 ← 79)'
+              : s.roundingMode === 'floor'
+                ? 'مفعّل — التقريب إلى العدد الأصغر (مثلاً 78.9 ← 78)'
+                : s.roundingMode === 'nearest'
+                  ? 'مفعّل — التقريب لأقرب عدد صحيح (مثلاً 78.5 ← 79)'
+                  : 'بدون تقريب (إظهار الكسور العشرية كما هي)'
+          }</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-primary" onclick="if(typeof openGradeRoundingModal==='function') openGradeRoundingModal()">تخصيص</button>
+      </div>
     </div>
 
     <!-- 2. Per-Class Stage Result Locks (منع التعديل بعد اعتماد النتائج) -->
@@ -1983,11 +2001,11 @@ function renderSettingsViewV8() {
           📥 استيراد نسخة احتياطية
           <input type="file" accept=".json" hidden onchange="importBackupJson(event)" />
         </label>
-        <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (الإصدار v8)</button>
+        <button type="button" class="btn btn-gold btn-block" onclick="forceRefreshApp()">🔄 تحديث التطبيق (الإصدار v9)</button>
         <button type="button" class="btn btn-danger btn-block" onclick="clearAllClassroomData()">تصفير جميع البيانات (البدء من الصفر)</button>
       </div>
       <div style="text-align:center; font-size:0.74rem; color:var(--text-muted); margin-top:10px; font-weight:700;">
-        الإصدار الحالي: <strong>v8</strong> • واجهة الأقسام الـ 12 + طباعة ومشاركة الفصل الأول + قفل الدرجات
+        الإصدار الحالي: <strong>v9</strong> • الغياب السريع + تقارير النهاية + تقريب الكسور + استوديو الأسئلة الامتحانية
       </div>
     </div>
   `;

@@ -143,7 +143,9 @@ function getDefaultState() {
       absenceAlertLimit: 5,
       geminiApiKey: '',
       darkMode: false,
-      pinCode: ''
+      pinCode: '',
+      roundingMode: 'none',
+      attendanceReportPhone: ''
     },
     classes: [
       {
@@ -321,7 +323,58 @@ function getDefaultState() {
         notes: 'الرابع العلمي / الخامس العلمي'
       }
     ],
-    archives: []
+    archives: [],
+    exams: [
+      {
+        id: 'ex_demo_1',
+        title: 'أسئلة الشهر الأول — الفصل الأول',
+        ministryLine: 'جمهورية العراق — وزارة التربية',
+        schoolName: 'الإعدادية المركزية للبنين',
+        className: 'الرابع العلمي',
+        subject: 'اللغة العربية',
+        examDate: today,
+        duration: 'ساعة واحدة',
+        note: 'ملاحظة: أجب عن جميع الأسئلة بخط واضح ومنظم، ولكل سؤال درجته المبيّنة.',
+        teacherName: 'الأستاذ عامر عبدالله',
+        logoDataUrl: '',
+        fontFamily: 'Amiri',
+        fontSize: 16,
+        lineHeight: 1.85,
+        accentColor: '#1e3a5f',
+        textColor: '#0f172a',
+        frameStyle: 'double',
+        watermark: true,
+        questions: [
+          {
+            id: 'q1',
+            type: 'normal',
+            title: 'استخرج الفاعل في الجمل الآتية، وبيّن صورته وعلامة رفعه:',
+            body: '1. قال تعالى: ﴿قَدْ أَفْلَحَ الْمُؤْمِنُونَ﴾.\n2. فاز الطالبانِ المتفوقانِ في المسابقة.\n3. يسرّني أنْ تجتهدَ في دروسك.',
+            marks: 15,
+            imageDataUrl: '',
+            imageWidth: 60
+          },
+          {
+            id: 'q2',
+            type: 'poetry',
+            title: 'اقرأ البيت الشعري الآتي، ثم أجب عما يليه:',
+            body: 'أَلا لا يَجهَلَن أَحَدٌ عَلَينا || فَنَجهَلَ فَوقَ جَهلِ الجاهِلينا\nأ) من قائل البيت؟ وما الغرض الشعري للقصيدة؟\nب) أعرب ما تحته خط (أحدٌ) إعراباً مفصلاً.',
+            marks: 15,
+            imageDataUrl: '',
+            imageWidth: 60
+          },
+          {
+            id: 'q3',
+            type: 'normal',
+            title: 'متى يجب تأنيث الفعل مع فاعله؟ اذكر حالتين مع مثال لكل حالة.',
+            body: '',
+            marks: 10,
+            imageDataUrl: '',
+            imageWidth: 60
+          }
+        ]
+      }
+    ]
   };
 }
 
@@ -376,7 +429,8 @@ function loadState() {
       lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : def.lessonPlans,
       timetable: parsed.timetable && typeof parsed.timetable === 'object' ? parsed.timetable : def.timetable,
       staff: Array.isArray(parsed.staff) ? parsed.staff : def.staff,
-      archives: Array.isArray(parsed.archives) ? parsed.archives : []
+      archives: Array.isArray(parsed.archives) ? parsed.archives : [],
+      exams: Array.isArray(parsed.exams) ? parsed.exams : def.exams
     };
   } catch {
     return getDefaultState();
@@ -838,19 +892,43 @@ function renderCurrentView() {
   } else if (currentView === 'students' && typeof renderStudentsViewV8 === 'function') renderStudentsViewV8();
   else if (currentView === 'classes') renderClassesView();
   else if (currentView === 'grades') renderGradesView();
-  else if (currentView === 'daily') renderDailyView();
-  else if (currentView === 'lessons' && typeof renderLessonsViewV8 === 'function') renderLessonsViewV8();
+  else if (currentView === 'exams' && typeof renderExamsViewV9 === 'function') renderExamsViewV9();
+  else if (currentView === 'daily') {
+    if (typeof renderDailyViewV9 === 'function') renderDailyViewV9();
+    else renderDailyView();
+  } else if (currentView === 'lessons' && typeof renderLessonsViewV8 === 'function') renderLessonsViewV8();
   else if (currentView === 'timetable' && typeof renderTimetableViewV8 === 'function') renderTimetableViewV8();
   else if (currentView === 'staff' && typeof renderStaffViewV8 === 'function') renderStaffViewV8();
   else if (currentView === 'behavior' && typeof renderBehaviorViewV8 === 'function') renderBehaviorViewV8();
-  else if (currentView === 'reports') renderReportsView();
-  else if (currentView === 'archive' && typeof renderArchiveViewV8 === 'function') renderArchiveViewV8();
+  else if (currentView === 'reports') {
+    if (typeof renderReportsViewV9 === 'function') renderReportsViewV9();
+    else renderReportsView();
+  } else if (currentView === 'archive' && typeof renderArchiveViewV8 === 'function') renderArchiveViewV8();
   else if (currentView === 'settings' && typeof renderSettingsViewV8 === 'function') renderSettingsViewV8();
 }
 
 /* ==========================================================================
-   محرّك حساب المجموع النهائي ونسب النجاح والرسوب والسجل اليومي
+   محرّك حساب المجموع النهائي ونسب النجاح والرسوب والسجل اليومي + تقريب الكسور
    ========================================================================== */
+function applyGradeRounding(val, modeOverride = null) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return val;
+  const n = Number(val);
+  const m = modeOverride || state?.settings?.roundingMode || 'none';
+  if (m === 'ceil') return Math.ceil(n - 1e-9);
+  if (m === 'floor') return Math.floor(n + 1e-9);
+  if (m === 'nearest') return Math.round(n);
+  return +n.toFixed(1);
+}
+
+function applyPctRounding(val, modeOverride = null) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return val;
+  const n = Number(val);
+  const m = modeOverride || state?.settings?.roundingMode || 'none';
+  if (m === 'ceil') return Math.ceil(n - 1e-9);
+  if (m === 'floor') return Math.floor(n + 1e-9);
+  return Math.round(n);
+}
+
 function getColsForStage(cls, stage) {
   const cols = cls?.columns || [];
   if (!stage || stage === 'all' || stage === 'overall') return cols;
@@ -913,7 +991,8 @@ function calcColsGroupScore(student, cols, mode = 'months_avg') {
       });
 
       const totalMax = +(monthsMax + otherMax).toFixed(1);
-      const monthsAvg = monthlyEntered > 0 ? +(monthlySum / monthlyEntered).toFixed(1) : null;
+      const rawMonthsAvg = monthlyEntered > 0 ? monthlySum / monthlyEntered : null;
+      const monthsAvg = rawMonthsAvg !== null ? applyGradeRounding(rawMonthsAvg) : null;
       if (enteredCount === 0) {
         return {
           enteredCount: 0,
@@ -926,8 +1005,9 @@ function calcColsGroupScore(student, cols, mode = 'months_avg') {
         };
       }
 
-      const totalScore = +((monthsAvg !== null ? monthsAvg : 0) + otherSum).toFixed(1);
-      const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+      const rawTotal = (monthsAvg !== null ? monthsAvg : 0) + otherSum;
+      const totalScore = applyGradeRounding(rawTotal);
+      const pct = totalMax > 0 ? applyPctRounding((totalScore / totalMax) * 100) : 0;
       return {
         enteredCount,
         score: totalScore,
@@ -963,10 +1043,11 @@ function calcColsGroupScore(student, cols, mode = 'months_avg') {
 
   if (mode === 'average') {
     const avgPct = pctSum / enteredCount;
-    return { enteredCount, score: +avgPct.toFixed(1), max: 100, percent: Math.round(avgPct), monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
+    return { enteredCount, score: applyGradeRounding(avgPct), max: 100, percent: applyPctRounding(avgPct), monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
   }
-  const pct = sumMax > 0 ? Math.round((sumScores / sumMax) * 100) : 0;
-  return { enteredCount, score: +sumScores.toFixed(1), max: sumMax, percent: pct, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
+  const roundedSum = applyGradeRounding(sumScores);
+  const pct = sumMax > 0 ? applyPctRounding((roundedSum / sumMax) * 100) : 0;
+  return { enteredCount, score: roundedSum, max: sumMax, percent: pct, monthsAvg: null, monthsMax: 0, hasMonthlyAvg: false };
 }
 
 function getGradeLabel(percent, passPct, isExempt) {
@@ -1005,7 +1086,7 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
   const fin = calcColsGroupScore(student, getColsForStage(cls, 'final'), 'average');
 
   const saiParts = [t1.percent, mid.percent, t2.percent].filter((v) => v !== null);
-  const saiScore = saiParts.length ? Math.round(saiParts.reduce((a, b) => a + b, 0) / saiParts.length) : null;
+  const saiScore = saiParts.length ? applyPctRounding(saiParts.reduce((a, b) => a + b, 0) / saiParts.length) : null;
 
   // Stage-specific total (term1 / midyear / term2)
   if (stageFilter === 'term1' || stageFilter === 'midyear' || stageFilter === 'term2') {
@@ -1131,7 +1212,7 @@ function calcStudentTotals(student, cls, stageFilter = 'overall') {
   const isExempt = saiScore !== null && saiScore >= exemptPct;
   let finalScore = saiScore;
   if (fin.percent !== null && saiScore !== null) {
-    finalScore = Math.round((saiScore + fin.percent) / 2);
+    finalScore = applyPctRounding((saiScore + fin.percent) / 2);
   } else if (fin.percent !== null) {
     finalScore = fin.percent;
   }
@@ -2894,10 +2975,13 @@ function renderGradesView() {
           .join('')}
       </div>
 
-      <!-- Dedicated Term 1 Standalone Print & Share + Result Lock Bar (v8) -->
+      <!-- Dedicated Term 1 Standalone Print & Share + Result Lock + Grade Rounding Bar (v9) -->
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-bottom:8px; border-bottom:1px solid var(--border);">
         <button type="button" id="btn-print-term1-only" class="btn btn-xs btn-primary" onclick="printTerm1OnlySheet('${cls.id}', '${gradesSectionFilter}')">🖨 طباعة الفصل الأول لوحده</button>
         <button type="button" id="btn-share-term1-only" class="btn btn-xs btn-emerald" onclick="openTerm1ShareModal('${cls.id}', '${gradesSectionFilter}')">📤 مشاركة الفصل الأول</button>
+        <button type="button" id="btn-grade-rounding" class="btn btn-xs ${state.settings?.roundingMode && state.settings.roundingMode !== 'none' ? 'btn-gold' : 'btn-secondary'}" onclick="openGradeRoundingModal('${cls.id}', '${gradesStageTab}')">
+          🔢 تقريب الكسور${state.settings?.roundingMode === 'ceil' ? ' (للأكبر ↑)' : state.settings?.roundingMode === 'floor' ? ' (للأصغر ↓)' : state.settings?.roundingMode === 'nearest' ? ' (لأقرب)' : ''}
+        </button>
         <button type="button" id="btn-lock-stage" class="btn btn-xs ${typeof isStageLocked === 'function' && isStageLocked(cls.id, gradesStageTab) ? 'btn-gold' : 'btn-secondary'}" onclick="toggleStageResultLock('${cls.id}', '${gradesStageTab}')">
           ${typeof isStageLocked === 'function' && isStageLocked(cls.id, gradesStageTab) ? '🔓 فتح قفل الدرجات' : '🔒 قفل واعتماد النتائج'}
         </button>
@@ -3659,7 +3743,8 @@ function setDailyField(studentId, field, value) {
   }
 
   saveState();
-  renderDailyView();
+  if (typeof renderDailyViewV9 === 'function') renderDailyViewV9();
+  else renderDailyView();
 }
 
 function bulkMarkDaily(field, value, toastMsg) {
@@ -3677,7 +3762,8 @@ function bulkMarkDaily(field, value, toastMsg) {
   });
   saveState();
   showToast(toastMsg, 'success');
-  renderDailyView();
+  if (typeof renderDailyViewV9 === 'function') renderDailyViewV9();
+  else renderDailyView();
 }
 
 function renderDailyView() {
@@ -3711,13 +3797,13 @@ function renderDailyView() {
         </div>
         <div>
           <label class="selector-label">الشعبة</label>
-          <select class="select" style="height:35px;" onchange="selectedSectionId=this.value; renderDailyView()">
+          <select class="select" style="height:35px;" onchange="selectedSectionId=this.value; if(typeof renderDailyViewV9==='function') renderDailyViewV9(); else renderDailyView();">
             ${cls.sections.map((sc) => `<option value="${sc.id}" ${sc.id === sec.id ? 'selected' : ''}>${escapeHTML(sc.name)}</option>`).join('')}
           </select>
         </div>
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-        <input type="date" class="input" style="max-width:155px; height:34px;" value="${selectedDailyDate}" onchange="selectedDailyDate=this.value; renderDailyView()" />
+        <input type="date" class="input" style="max-width:155px; height:34px;" value="${selectedDailyDate}" onchange="selectedDailyDate=this.value; if(typeof renderDailyViewV9==='function') renderDailyViewV9(); else renderDailyView();" />
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button type="button" class="btn btn-xs btn-emerald" onclick="bulkMarkDaily('att', 'present', 'تم تحضير جميع طلاب الشعبة ✓')">✓ تحضير الكل</button>
           <button type="button" class="btn btn-xs btn-secondary" onclick="sortStudentsAlphabetically('${cls.id}', '${sec.id}')">🔤 ترتيب أبجدي</button>
@@ -4968,7 +5054,8 @@ function importBackupJson(e) {
         lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : [],
         timetable: parsed.timetable && typeof parsed.timetable === 'object' ? parsed.timetable : {},
         staff: Array.isArray(parsed.staff) ? parsed.staff : [],
-        archives: Array.isArray(parsed.archives) ? parsed.archives : []
+        archives: Array.isArray(parsed.archives) ? parsed.archives : [],
+        exams: Array.isArray(parsed.exams) ? parsed.exams : []
       };
       saveState();
       ensureValidSelection();
@@ -4993,7 +5080,8 @@ function clearAllClassroomData() {
     lessonPlans: [],
     timetable: {},
     staff: state.staff || [],
-    archives: state.archives || []
+    archives: state.archives || [],
+    exams: state.exams || []
   };
   saveState();
   ensureValidSelection();
