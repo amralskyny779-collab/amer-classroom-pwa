@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>بوابة الطالب — الأستاذ عامر عبدالله</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy:#1e3a5f; --navy2:#10253f; --gold:#c9972b; --gold-soft:#fef3c7; --bg:#f1f5fa; --ok:#15803d; --bad:#b91c1c; --mut:#64748b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Cairo','Segoe UI',Tahoma,sans-serif; background:var(--bg); color:#0f172a; min-height:100vh; }
+    .hero { background:linear-gradient(150deg,var(--navy),var(--navy2)); color:#fff; padding:28px 18px 64px; text-align:center; position:relative; }
+    .hero:after { content:''; position:absolute; inset:auto 0 0 0; height:4px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+    .hero small { color:#e8c978; letter-spacing:.5px; }
+    .hero h1 { margin:6px 0 2px; font-size:22px; }
+    .wrap { max-width:640px; margin:-44px auto 40px; padding:0 14px; position:relative; z-index:2; }
+    .card { background:#fff; border-radius:18px; padding:16px; box-shadow:0 6px 24px rgba(15,37,63,.10); margin-bottom:14px; }
+    .card h2 { margin:0 0 12px; font-size:16px; color:var(--navy); display:flex; align-items:center; gap:8px; }
+    .name { font-size:21px; font-weight:800; color:var(--navy); margin:0; }
+    .meta { color:var(--mut); font-size:13px; margin-top:4px; }
+    .code-pill { display:inline-block; background:var(--gold-soft); color:#92400e; border:1px solid #fcd34d; border-radius:99px; padding:2px 12px; font-weight:700; font-size:13px; }
+    .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .stat { background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:12px; text-align:center; }
+    .stat b { display:block; font-size:24px; color:var(--navy); }
+    .stat span { font-size:12px; color:var(--mut); }
+    .badge { display:inline-block; padding:3px 12px; border-radius:99px; font-weight:700; font-size:13px; }
+    .b-pass { background:#dcfce7; color:var(--ok); } .b-fail { background:#fee2e2; color:var(--bad); }
+    .b-ex { background:var(--gold-soft); color:#92400e; } .b-mut { background:#e2e8f0; color:#475569; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { text-align:right; color:var(--mut); font-weight:600; font-size:12px; padding:6px 4px; border-bottom:2px solid #e2e8f0; }
+    td { padding:9px 4px; border-bottom:1px solid #eef2f7; }
+    td.num { text-align:left; direction:ltr; unicode-bidi:isolate; font-weight:700; white-space:nowrap; }
+    tr.stage td { background:#eef4fb; color:var(--navy); font-weight:800; font-size:13px; }
+    .bar { height:8px; background:#e2e8f0; border-radius:9px; overflow:hidden; margin-top:4px; }
+    .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--navy),#3b6ea5); border-radius:9px; }
+    .log { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid #eef2f7; font-size:14px; }
+    .log:last-child { border:0; }
+    .pts { font-weight:800; min-width:38px; text-align:center; border-radius:10px; padding:2px 0; height:fit-content; }
+    .pos { background:#dcfce7; color:var(--ok); } .neg { background:#fee2e2; color:var(--bad); }
+    .foot { text-align:center; color:var(--mut); font-size:12px; margin-top:6px; }
+    input { width:100%; padding:14px; font:inherit; font-size:20px; text-align:center; border:2px solid #cbd5e1; border-radius:14px; direction:ltr; }
+    input:focus { outline:none; border-color:var(--navy); }
+    button { width:100%; margin-top:10px; padding:14px; font:inherit; font-weight:700; font-size:16px; color:#fff; background:var(--navy); border:0; border-radius:14px; cursor:pointer; }
+    .err { color:var(--bad); text-align:center; margin-top:10px; font-weight:600; }
+    .center { text-align:center; padding:30px 10px; color:var(--mut); }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <small>بوابة ولي الأمر والطالب</small>
+    <h1>الأستاذ عامر عبدالله</h1>
+    <small>الدرجات الشهرية • السلوك • التفاصيل</small>
+  </div>
+  <div class="wrap" id="root"><div class="card center">جارٍ التحميل…</div></div>
+
+  <script src="./portal-core.js"></script>
+  <script>
+  (function () {
+    const root = document.getElementById('root');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const STAGES = { term1: 'الفصل الأول', midyear: 'نصف السنة', term2: 'الفصل الثاني', final: 'آخر السنة' };
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const toWestern = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+
+    async function load(key) {
+      const name = await PortalCore.fileNameFromKey(key);
+      const res = await fetch('./pub/' + name + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('notfound');
+      return PortalCore.decryptJson(key, await res.text());
+    }
+
+    function fmt(n) { return n === null || n === undefined ? '—' : (Math.round(n * 10) / 10).toString().replace(/\.0$/, ''); }
+
+    function statusBadge(d) {
+      if (d.isExempt) return '<span class="badge b-ex">🏆 إعفاء</span>';
+      if (d.status === 'pass') return '<span class="badge b-pass">ناجح</span>';
+      if (d.status === 'fail') return '<span class="badge b-fail">راسب</span>';
+      return '<span class="badge b-mut">قيد الإدخال</span>';
+    }
+
+    function render(d) {
+      let rows = '';
+      const groups = {};
+      d.columns.forEach((c) => { (groups[c.stage] = groups[c.stage] || []).push(c); });
+      ['term1', 'midyear', 'term2', 'final'].forEach((st) => {
+        if (!groups[st]) return;
+        rows += `<tr class="stage"><td colspan="2">${STAGES[st] || st}</td></tr>`;
+        groups[st].forEach((c) => {
+          const pct = c.score !== null && c.max ? Math.min(100, (c.score / c.max) * 100) : 0;
+          rows += `<tr><td>${esc(c.name)}<div class="bar"><i style="width:${pct}%"></i></div></td><td class="num"><bdi dir="ltr">${fmt(c.score)} / ${fmt(c.max)}</bdi></td></tr>`;
+        });
+      });
+      const logs = (d.behavior.logs || []).map((l) => `
+        <div class="log"><div class="pts ${l.points >= 0 ? 'pos' : 'neg'}"><bdi dir="ltr">${l.points > 0 ? '+' : ''}${l.points}</bdi></div>
+        <div><div>${esc(l.note || (l.type === 'positive' ? 'سلوك إيجابي' : 'ملاحظة سلوكية'))}</div><div class="meta">${esc(l.date || '')}</div></div></div>`).join('');
+      root.innerHTML = `
+        <div class="card">
+          <p class="name">${esc(d.name)}</p>
+          <div class="meta">${esc(d.className)} — ${esc(d.sectionName)} &nbsp; <span class="code-pill">الرمز ${esc(d.code)}</span></div>
+        </div>
+        <div class="card">
+          <h2>📊 الملخص</h2>
+          <div class="stats">
+            <div class="stat"><b>${d.totals.percent === null ? '—' : fmt(d.totals.percent) + '%'}</b><span>المجموع العام</span></div>
+            <div class="stat"><b>${statusBadge(d.totals)}</b><span>${esc(d.totals.gradeLabel || '')}</span></div>
+            <div class="stat"><b>${d.totals.term1Pct === null ? '—' : fmt(d.totals.term1Pct) + '%'}</b><span>الفصل الأول</span></div>
+            <div class="stat"><b>${d.totals.term2Pct === null ? '—' : fmt(d.totals.term2Pct) + '%'}</b><span>الفصل الثاني</span></div>
+          </div>
+        </div>
+        <div class="card"><h2>📝 الدرجات التفصيلية</h2><table><thead><tr><th>الفقرة</th><th style="text-align:left">الدرجة</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="card">
+          <h2>🌟 السلوك</h2>
+          <div class="stats">
+            <div class="stat"><b>${esc(d.behavior.rating || '—')}</b><span>التقدير العام</span></div>
+            <div class="stat"><b><bdi dir="ltr">${d.behavior.points > 0 ? '+' : ''}${d.behavior.points || 0}</bdi></b><span>نقاط السلوك</span></div>
+          </div>
+          ${logs ? '<div style="margin-top:10px">' + logs + '</div>' : ''}
+        </div>
+        <div class="card">
+          <h2>📅 الحضور</h2>
+          <div class="stats">
+            <div class="stat"><b>${d.daily.presentDays}</b><span>أيام الحضور</span></div>
+            <div class="stat"><b style="color:var(--bad)">${d.daily.absentDays}</b><span>أيام الغياب</span></div>
+            <div class="stat"><b>${d.daily.excusedDays}</b><span>غياب بعذر</span></div>
+            <div class="stat"><b>${d.daily.attRate}%</b><span>نسبة الحضور</span></div>
+          </div>
+        </div>
+        <div class="foot">آخر تحديث: ${esc(d.updated)}<br />الأستاذ عامر عبدالله</div>`;
+    }
+
+    function showError(msg) {
+      root.innerHTML = `<div class="card center">${esc(msg)}</div>`;
+    }
+
+    async function openKey(key) {
+      root.innerHTML = '<div class="card center">جارٍ التحميل…</div>';
+      try { render(await load(key)); }
+      catch (e) { showError('تعذّر العثور على البيانات. تأكد من الرمز أو انتظر دقيقة وحاول مرة ثانية.'); }
+    }
+
+    function askCode(salt) {
+      root.innerHTML = `
+        <div class="card">
+          <h2>🔑 أدخل رمز الطالب</h2>
+          <input id="code" inputmode="numeric" placeholder="1" autocomplete="off" />
+          <button id="go">عرض الدرجات</button>
+          <div class="err" id="err"></div>
+        </div>`;
+      const go = async () => {
+        const code = toWestern(document.getElementById('code').value);
+        if (!/^\d+$/.test(code)) { document.getElementById('err').textContent = 'اكتب الرمز بالأرقام فقط'; return; }
+        try {
+          const key = await PortalCore.studentKey(salt, Number(code));
+          render(await load(key));
+        } catch (e) { document.getElementById('err').textContent = 'الرمز غير صحيح أو لم تُنشر درجاته بعد'; }
+      };
+      document.getElementById('go').onclick = go;
+      document.getElementById('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    }
+
+    if (params.get('k')) openKey(params.get('k'));
+    else if (params.get('s')) askCode(params.get('s'));
+    else showError('هذه الصفحة تُفتح عن طريق مسح الباركود الخاص بالطالب.');
+  })();
+  </script>
+</body>
+</html>

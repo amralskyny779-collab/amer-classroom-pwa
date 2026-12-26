@@ -904,6 +904,7 @@ function renderCurrentView() {
     if (typeof renderReportsViewV9 === 'function') renderReportsViewV9();
     else renderReportsView();
   } else if (currentView === 'archive' && typeof renderArchiveViewV8 === 'function') renderArchiveViewV8();
+  else if (currentView === 'qr' && typeof renderQrViewV10 === 'function') renderQrViewV10();
   else if (currentView === 'settings' && typeof renderSettingsViewV8 === 'function') renderSettingsViewV8();
 }
 
